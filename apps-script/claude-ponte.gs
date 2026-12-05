@@ -48,18 +48,18 @@ var GIRI_AIUTO = 10;                                // chiamate a Claude per dom
 var MAX_AIUTO = 300000;                             // grandezza massima di una richiesta all'assistente (caratteri)
 var MAX_FATTURE = 3000;                             // controlli delle fatture al mese per bar, al massimo: non è un tetto del bar, solo una sicura
 var MAX_RICH_FATTURE = 400000;                      // grandezza massima di un controllo delle fatture (caratteri)
-var VERSIONE = 15;
+var VERSIONE = 16;
 var BASE = 1;   // permessi di Google e funzioni chiamate da fuori (menu, attivatori, pannello): una versione con BASE più alta si copia a mano
 
 var FOGLIO_BAR = 'Bar', FOGLIO_LETTURE = 'Letture', FOGLIO_PAGAMENTI = 'Pagamenti', FOGLIO_INTERVENTI = 'Interventi', FOGLIO_AVVISI = 'Avvisi';
 var TESTA_BAR = ['Bar', 'Codice', 'Servizio', 'Foto al mese', 'Foto nel mese', 'Ultima lettura', 'Note', 'Ragione sociale', 'Partita IVA',
-  'Referente', 'Telefono', 'Email', 'Indirizzo', 'Piano', 'Canone (€)', 'Inizio', 'Gratis fino al', 'Assistente'];
+  'Referente', 'Telefono', 'Email', 'Indirizzo', 'Piano', 'Canone (€)', 'Inizio', 'Gratis fino al', 'Assistente', 'Dati dal bar'];
 var TESTA_LETTURE = ['Data e ora', 'Bar', 'Codice', 'Cosa', 'Foto', 'Token in entrata', 'Token in uscita', 'Costo stimato ($)', 'Esito'];
 var TESTA_PAGAMENTI = ['ID', 'Data', 'Codice', 'Bar', 'Importo (€)', 'Metodo', 'Copre fino al', 'Note'];
 var TESTA_INTERVENTI = ['ID', 'Data', 'Codice', 'Bar', 'Descrizione', 'Importo (€)', 'Stato', 'Note'];
 var TESTA_AVVISI = ['ID', 'Testo', 'A chi', 'Dal', 'Al', 'Importante', 'Creato'];
 var COL = {nome: 0, codice: 1, servizio: 2, tetto: 3, foto: 4, ultima: 5, note: 6, ragione: 7, piva: 8, referente: 9, telefono: 10, email: 11,
-  indirizzo: 12, piano: 13, canone: 14, inizio: 15, prova: 16, assistente: 17};
+  indirizzo: 12, piano: 13, canone: 14, inizio: 15, prova: 16, assistente: 17, dalbar: 18};
 var PIANI = {mensile: 1, trimestrale: 3, semestrale: 6, annuale: 12};   // mesi coperti da un canone
 var MODI = ['automatico', 'attivo', 'limitato', 'sospeso'];
 var METODI = ['bonifico', 'contanti', 'carta', 'altro'];
@@ -114,6 +114,7 @@ function doPost(e) {
   if (p.cosa === 'pannello') return json(pannelloApp_(p));  // l'app della console, già collegata: le stesse azioni del pannello
   if (p.cosa === 'assistente') return json(assistente_(p)); // l'assistente dell'app del bar
   if (p.cosa === 'fatture') return json(fatture_(p));       // il controllo delle fatture e il riordino degli articoli
+  if (p.cosa === 'anagrafica') return json(anagraficaDalBar_(p));   // i dati con cui il bar si è registrato (dalla versione 16)
   return json(leggi(p));
 }
 function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -686,7 +687,8 @@ function barDaRiga_(r, i) {
   return {riga: i + 1, nome: s('nome'), codice: s('codice').toUpperCase(), modo: modo_(g('servizio')), tetto: t > 0 ? Math.floor(t) : null,
     ultima: u && typeof u.getTime === 'function' ? u.getTime() : null, note: s('note'),
     ragione: s('ragione'), piva: s('piva'), referente: s('referente'), telefono: s('telefono'), email: s('email'), indirizzo: s('indirizzo'),
-    piano: PIANI[piano] ? piano : '', canone: canone > 0 ? canone : 0, inizio: iso_(g('inizio')), prova: iso_(g('prova')), assistente: assistenteSi_(g('assistente'))};
+    piano: PIANI[piano] ? piano : '', canone: canone > 0 ? canone : 0, inizio: iso_(g('inizio')), prova: iso_(g('prova')), assistente: assistenteSi_(g('assistente')),
+    dalBar: dalBar_(g('dalbar'))};
 }
 // la colonna «Assistente»: «no» per i bar con il solo gestionale; vuota nei bar di prima, che l'assistente l'avevano già
 function assistenteSi_(x) { return !/^(no|n|0|falso|false|senza)$/.test(String(x == null ? '' : x).trim().toLowerCase()) && x !== false; }
@@ -861,6 +863,7 @@ function azione_(azione, dati) {
     case 'dispositivi': return {ok: true, dispositivi: elencoDispositivi_(PropertiesService.getScriptProperties())};   // mentre il codice è a schermo
     case 'scollega': return scollegaDispositivo_(d.id);
     case 'aggiorna-ponte': return aggiornaPonte_();
+    case 'tieni-dal-bar': return tieniDalBar_(d);
   }
   throw new Error('Azione sconosciuta: ' + azione);
 }
@@ -1002,6 +1005,57 @@ function salvaCliente_(d) {
     r.sh.getRange(r.riga, 1, 1, 1).setValues([[cella_(x.nome)]]);
     r.sh.getRange(r.riga, 4, 1, 1).setValues([[x.tetto]]);
     r.sh.getRange(r.riga, 7, 1, 12).setValues([campiCliente_(x)]);
+    return {ok: true, stato: stato_()};
+  });
+}
+/* ---------- l'anagrafica dal bar (dalla versione 16) ----------
+   Il Barista Flow del bar manda i dati con cui si è registrato, e di nuovo ogni volta che li cambia: nome, ragione
+   sociale, partita IVA, referente, telefono, email e indirizzo. Nella riga del cliente i campi vuoti si riempiono da
+   soli; quelli già scritti restano come sono, e la console mostra sotto il campo il dato del bar diverso, con «Usa» e
+   «Tieni il mio» (che lo mette da parte finché il bar non ne manda un altro). Tutto quello che il bar ha mandato, con
+   quando, resta nella colonna «Dati dal bar». Si controlla come nella console: un campo che non va (un telefono con
+   lettere, un'email senza @) non si prende, il resto sì. */
+var CAMPI_DAL_BAR = ['nome', 'ragione', 'piva', 'referente', 'telefono', 'email', 'indirizzo'];
+function dalBar_(x) {   // {dati, il, tieni} dalla colonna «Dati dal bar», o null
+  var o = null; try { o = JSON.parse(String(x == null ? '' : x).replace(/^'/, '') || 'null'); } catch (err) { o = null; }
+  if (!o || typeof o !== 'object' || !o.dati || typeof o.dati !== 'object') return null;
+  var dati = {}, tieni = {};
+  CAMPI_DAL_BAR.forEach(function (k) { dati[k] = testo_(o.dati[k], 200); if (o.tieni && o.tieni[k]) tieni[k] = testo_(o.tieni[k], 200); });
+  return {dati: dati, il: String(o.il || ''), tieni: tieni};
+}
+function datiDalBar_(d) {   // come datiCliente_, ma un campo che non va resta fuori invece di fermare tutto
+  var x = {nome: testo_(d.nome, 80), ragione: testo_(d.ragione, 120), piva: testo_(d.piva, 20).replace(/\s/g, '').toUpperCase(), referente: testo_(d.referente, 80),
+    telefono: testo_(d.telefono, 30), email: testo_(d.email, 120).toLowerCase(), indirizzo: testo_(d.indirizzo, 200)};
+  if (x.piva && !/^[A-Z0-9]{8,20}$/.test(x.piva)) x.piva = '';
+  if (x.telefono && !/^[+0-9 ()./-]{5,30}$/.test(x.telefono)) x.telefono = '';
+  if (x.email && !emailValida_(x.email)) x.email = '';
+  return x;
+}
+function anagraficaDalBar_(p) {
+  var c = codiceValido_(p.codice);
+  if (!c) return {ok: false, errore: 'codice'};
+  if (!p.dati || typeof p.dati !== 'object' || JSON.stringify(p.dati).length > 5000) return {ok: false, errore: 'richiesta'};
+  var x = datiDalBar_(p.dati);
+  return conLucchetto_(function () {
+    var r = rigaBar_(c); if (!r) return {ok: false, errore: 'codice'};
+    prepara_();   // la colonna «Dati dal bar» in un foglio di prima
+    var b = barDaRiga_(r.sh.getRange(r.riga, 1, 1, TESTA_BAR.length).getValues()[0], r.riga - 1), prima = b.dalBar || {}, riempiti = [];
+    CAMPI_DAL_BAR.forEach(function (k) {
+      if (!x[k] || b[k]) return;   // solo i campi vuoti: quello scritto nella console resta
+      r.sh.getRange(r.riga, COL[k] + 1, 1, 1).setValues([[k === 'piva' || k === 'telefono' ? testo1_(x[k]) : cella_(x[k])]]);
+      riempiti.push(k);
+    });
+    r.sh.getRange(r.riga, COL.dalbar + 1, 1, 1).setValues([[cella_(JSON.stringify({dati: x, il: new Date().toISOString(), tieni: prima.tieni || {}}))]]);
+    return {ok: true, riempiti: riempiti};
+  });
+}
+function tieniDalBar_(d) {   // «Tieni il mio» nella console
+  var c = codiceValido_(d.codice), k = String(d.campo || '');
+  if (CAMPI_DAL_BAR.indexOf(k) < 0) return no_('Questo campo non arriva dal bar.');
+  return conLucchetto_(function () {
+    var r = rigaBar_(c); if (!r) return sparito_();
+    var cella = r.sh.getRange(r.riga, COL.dalbar + 1, 1, 1), db = dalBar_(cella.getValues()[0][0]);
+    if (db && db.dati[k]) { db.tieni[k] = db.dati[k]; cella.setValues([[cella_(JSON.stringify(db))]]); }
     return {ok: true, stato: stato_()};
   });
 }
@@ -1560,6 +1614,8 @@ var PANNELLO = [
 ".conf p{font-size:14.5px;line-height:1.45}",
 ".modulo{margin:0 0 14px;padding:16px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pri) 35%,transparent)}",
 ".contatti{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}",
+".dalbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-6px 0 12px;padding:8px 10px;border-radius:10px;background:var(--surf2);font-size:14px;line-height:1.4}",
+".dalbar .acts{display:flex;gap:6px;margin:0}",
 "",
 "/* soldi */",
 ".cifre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}",
@@ -2216,7 +2272,7 @@ var PANNELLO = [
 "   le virgolette di un attributo, e nelle regex le due barre si scrivono \\/{2}. La prova è test/check_pagina_google.js. */",
 "window.__parte = 1;   // per il guardiano: lo script è partito",
 "let ST = /*STATO*/null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte",
-"const ULTIMO = 15;   // l'ultima versione del ponte pubblicata con questa console",
+"const ULTIMO = 16;   // l'ultima versione del ponte pubblicata con questa console",
 "const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)",
 "const UI = {tab: 'clienti', filtro: 'tutti', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};",
 "",
@@ -2555,11 +2611,11 @@ var PANNELLO = [
 "function rigaCliente(b) {",
 "  const s = abb(b), a = b.abb, tetto = b.tetto || ST.imp.tetto;",
 "  const cop = a.fase === 'libero' ? '' : a.primo ? ` · entro il ${data(a.entro)}` : a.coperto ? ` · fino al ${data(a.coperto)}` : '';",
-"  const visto = b.visto && b.visto.t ? `visto ${quando(b.visto.t)}` : 'mai collegato';",
+"  const visto = b.visto && b.visto.t ? `visto ${quando(b.visto.t)}` : 'mai collegato', nuovi = diversiDalBar(b).length;",
 "  const sel = UI.sheet && UI.sheet.tipo === 'cliente' && UI.sheet.codice === b.codice;",
 "  return `<button type=\"button\" class=\"row${sel ? ' sel' : ''}\" data-act=\"apri\" data-c=\"${esc(b.codice)}\">",
 "    <span class=\"m\"><span class=\"tit\"><b>${esc(b.nome || 'Senza nome')}</b><span class=\"chip ${s.cls}\">${esc(s.chip)}</span></span>",
-"      <span>${esc(pianoTesto(b))}${esc(cop)}</span><small>Claude ${num(b.usate)}/${num(tetto)} · ${esc(visto)}</small></span>",
+"      <span>${esc(pianoTesto(b))}${esc(cop)}</span><small>Claude ${num(b.usate)}/${num(tetto)} · ${esc(visto)}${nuovi ? ` · <b>${nuovi === 1 ? 'un dato' : nuovi + ' dati'} dal bar da guardare</b>` : ''}</small></span>",
 "    <span class=\"s\">${I.chev}</span></button>`;",
 "}",
 "",
@@ -2906,14 +2962,15 @@ var PANNELLO = [
 "      : `<p class=\"muted\">Per mandarli al bar serve anche l’indirizzo del ponte.</p><button type=\"button\" class=\"btn pri w\" data-act=\"indirizzo\">Incolla l’indirizzo</button>`}",
 "      <p class=\"hint\" style=\"margin:12px 0 0\">Nel Barista Flow del bar: Impostazioni → Servizio e collegamenti → Attiva il servizio. ${esc(v)}.</p></section>",
 "    <section class=\"card\" id=\"ana\"><h3>Anagrafica</h3>",
+"      ${b.dalBar && b.dalBar.il ? `<p class=\"hint\">Dati mandati dal bar ${esc(quando(Date.parse(b.dalBar.il)))}: i campi vuoti si riempiono da soli, quelli diversi te li propongo qui sotto.</p>` : ''}",
 "      ${b.telefono || b.email ? `<div class=\"contatti\">${b.telefono ? `<a class=\"btn sm\" href=\"tel:${esc(b.telefono.replace(/[^+0-9]/g, ''))}\">${I.tel}${esc(b.telefono)}</a>` : ''}${b.email ? `<a class=\"btn sm\" href=\"mailto:${esc(b.email)}\">${I.mail}Email</a>` : ''}</div>` : ''}",
-"      <label class=\"fld\"><span>Nome del bar</span><input type=\"text\" data-k=\"an.nome\" maxlength=\"80\" value=\"${esc(b.nome)}\" autocomplete=\"off\"></label>",
-"      <label class=\"fld\"><span>Ragione sociale</span><input type=\"text\" data-k=\"an.ragione\" maxlength=\"120\" value=\"${esc(b.ragione)}\" autocomplete=\"off\"></label>",
+"      <label class=\"fld\"><span>Nome del bar</span><input type=\"text\" data-k=\"an.nome\" maxlength=\"80\" value=\"${esc(b.nome)}\" autocomplete=\"off\"></label>${notaDalBar(b, 'nome')}",
+"      <label class=\"fld\"><span>Ragione sociale</span><input type=\"text\" data-k=\"an.ragione\" maxlength=\"120\" value=\"${esc(b.ragione)}\" autocomplete=\"off\"></label>${notaDalBar(b, 'ragione')}",
 "      <div class=\"g2\"><label class=\"fld\"><span>Partita IVA</span><input type=\"text\" inputmode=\"numeric\" data-k=\"an.piva\" maxlength=\"20\" value=\"${esc(b.piva)}\" autocomplete=\"off\"></label>",
-"        <label class=\"fld\"><span>Referente</span><input type=\"text\" data-k=\"an.referente\" maxlength=\"80\" value=\"${esc(b.referente)}\" autocomplete=\"off\"></label></div>",
+"        <label class=\"fld\"><span>Referente</span><input type=\"text\" data-k=\"an.referente\" maxlength=\"80\" value=\"${esc(b.referente)}\" autocomplete=\"off\"></label></div>${notaDalBar(b, 'piva')}${notaDalBar(b, 'referente')}",
 "      <div class=\"g2\"><label class=\"fld\"><span>Telefono</span><input type=\"tel\" data-k=\"an.telefono\" maxlength=\"30\" value=\"${esc(b.telefono)}\" autocomplete=\"off\"></label>",
-"        <label class=\"fld\"><span>Email</span><input type=\"email\" data-k=\"an.email\" maxlength=\"120\" value=\"${esc(b.email)}\" autocomplete=\"off\" autocapitalize=\"off\"></label></div>",
-"      <label class=\"fld\"><span>Indirizzo</span><input type=\"text\" data-k=\"an.indirizzo\" maxlength=\"200\" value=\"${esc(b.indirizzo)}\" autocomplete=\"off\"></label>",
+"        <label class=\"fld\"><span>Email</span><input type=\"email\" data-k=\"an.email\" maxlength=\"120\" value=\"${esc(b.email)}\" autocomplete=\"off\" autocapitalize=\"off\"></label></div>${notaDalBar(b, 'telefono')}${notaDalBar(b, 'email')}",
+"      <label class=\"fld\"><span>Indirizzo</span><input type=\"text\" data-k=\"an.indirizzo\" maxlength=\"200\" value=\"${esc(b.indirizzo)}\" autocomplete=\"off\"></label>${notaDalBar(b, 'indirizzo')}",
 "      <label class=\"fld\"><span>Note</span><input type=\"text\" data-k=\"an.note\" maxlength=\"300\" value=\"${esc(b.note)}\" autocomplete=\"off\"></label>",
 "      <p class=\"err\" id=\"an-err\" role=\"alert\"></p>",
 "      <button type=\"button\" class=\"btn pri w\" data-act=\"salva-anagrafica\">Salva</button></section>",
@@ -2983,6 +3040,13 @@ var PANNELLO = [
 "// i valori di un modulo: data-k=\"pg.importo\" → {importo}; le caselle danno vero o falso",
 "const valori = (root, pre) => Object.fromEntries([...root.querySelectorAll('[data-k]')].filter(el => !pre || el.dataset.k.startsWith(pre + '.')).map(el => [pre ? el.dataset.k.slice(pre.length + 1) : el.dataset.k, el.type === 'checkbox' ? el.checked : el.value]));",
 "const cliente = () => ST.bar.find(x => x.codice === UI.sheet.codice);",
+"/* i dati che il bar ha mandato (ponte 16) diversi da quelli del cliente: non contano spazi, maiuscole, il modo di scrivere",
+"   un telefono; uno che hai già tenuto («Tieni il mio») non si ripropone finché il bar non ne manda un altro */",
+"const CAMPI_BAR = {nome: 'Nome del bar', ragione: 'Ragione sociale', piva: 'Partita IVA', referente: 'Referente', telefono: 'Telefono', email: 'Email', indirizzo: 'Indirizzo'};",
+"const normaBar = (k, v) => { v = String(v || '').trim(); return k === 'telefono' ? v.replace(/[^+0-9]/g, '') : k === 'piva' ? v.replace(/\\s/g, '').toUpperCase() : v.toLowerCase().replace(/\\s+/g, ' '); };",
+"const daBar = (b, k) => { const d = b.dalBar, v = d && d.dati[k]; return v && normaBar(k, v) !== normaBar(k, b[k]) && normaBar(k, v) !== normaBar(k, d.tieni[k]) ? v : ''; };",
+"const diversiDalBar = b => Object.keys(CAMPI_BAR).filter(k => daBar(b, k));",
+"const notaDalBar = (b, k) => { const v = daBar(b, k); return v ? `<div class=\"dalbar\" data-dalbar=\"${k}\"><span>${esc(CAMPI_BAR[k])} dal bar: <b>${esc(v)}</b></span><span class=\"acts\"><button type=\"button\" class=\"btn sm\" data-act=\"usa-dal-bar\" data-k=\"${k}\">Usa</button><button type=\"button\" class=\"btn sm\" data-act=\"tieni-mio\" data-k=\"${k}\">Tieni il mio</button></span></div>` : ''; };",
 "const campi = b => ({codice: b.codice, nome: b.nome, tetto: b.tetto || '', note: b.note, ragione: b.ragione, piva: b.piva, referente: b.referente, telefono: b.telefono, email: b.email, indirizzo: b.indirizzo, piano: b.piano, canone: b.canone || '', inizio: b.inizio, prova: b.prova, assistente: b.assistente ? 'si' : 'no'});",
 "const svuota = pre => { for (const k of Object.keys(UI.bozza)) if (k.startsWith(pre + '.')) delete UI.bozza[k]; };",
 "",
@@ -3068,6 +3132,17 @@ var PANNELLO = [
 "    const b = cliente(), v = valori($('#ana'), 'an');",
 "    const r = await fai(el, 'cliente', {...campi(b), ...v}, $('#an-err'));",
 "    if (r && r.ok) { svuota('an'); toast('Salvato.'); }",
+"  },",
+"  // un dato mandato dal bar: «Usa» lo salva al posto del tuo (con il resto della scheda com'è a schermo), «Tieni il mio» lo mette da parte",
+"  'usa-dal-bar': async el => {",
+"    const b = cliente(), k = el.dataset.k, v = b.dalBar && b.dalBar.dati[k];",
+"    if (!v) return;",
+"    const r = await fai(el, 'cliente', {...campi(b), ...valori($('#ana'), 'an'), [k]: v}, $('#an-err'));",
+"    if (r && r.ok) { svuota('an'); toast('Preso dal bar.'); }",
+"  },",
+"  'tieni-mio': async el => {",
+"    const b = cliente(), r = await fai(el, 'tieni-dal-bar', {codice: b.codice, campo: el.dataset.k}, $('#an-err'));",
+"    if (r && r.ok) toast('Tenuto il tuo.');",
 "  },",
 "  'salva-tetto': async el => {",
 "    const b = cliente(), r = await fai(el, 'cliente', {...campi(b), tetto: valori($('#cl'), 'cl').tetto}, $('#cl-err'));",

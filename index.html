@@ -26,7 +26,7 @@ setTimeout(function () {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Barista Flow Admin</title>
 <meta name="description" content="La console del servizio di Barista Flow: clienti, abbonamenti, incassi, letture con Claude e avvisi ai bar.">
-<meta name="barista-admin-versione" content="f0aaecb92205">
+<meta name="barista-admin-versione" content="a1cfd9c6b568">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone/icon-180.png">
@@ -241,6 +241,8 @@ button.row:hover{background:color-mix(in srgb,var(--surf2) 60%,transparent)}
 .conf p{font-size:14.5px;line-height:1.45}
 .modulo{margin:0 0 14px;padding:16px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pri) 35%,transparent)}
 .contatti{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.dalbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-6px 0 12px;padding:8px 10px;border-radius:10px;background:var(--surf2);font-size:14px;line-height:1.4}
+.dalbar .acts{display:flex;gap:6px;margin:0}
 
 /* soldi */
 .cifre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
@@ -897,7 +899,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = QR;
    le virgolette di un attributo, e nelle regex le due barre si scrivono \/{2}. La prova è test/check_pagina_google.js. */
 window.__parte = 1;   // per il guardiano: lo script è partito
 let ST = null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte
-const ULTIMO = 15;   // l'ultima versione del ponte pubblicata con questa console
+const ULTIMO = 16;   // l'ultima versione del ponte pubblicata con questa console
 const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)
 const UI = {tab: 'clienti', filtro: 'tutti', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};
 
@@ -1236,11 +1238,11 @@ function listaClienti() {
 function rigaCliente(b) {
   const s = abb(b), a = b.abb, tetto = b.tetto || ST.imp.tetto;
   const cop = a.fase === 'libero' ? '' : a.primo ? ` · entro il ${data(a.entro)}` : a.coperto ? ` · fino al ${data(a.coperto)}` : '';
-  const visto = b.visto && b.visto.t ? `visto ${quando(b.visto.t)}` : 'mai collegato';
+  const visto = b.visto && b.visto.t ? `visto ${quando(b.visto.t)}` : 'mai collegato', nuovi = diversiDalBar(b).length;
   const sel = UI.sheet && UI.sheet.tipo === 'cliente' && UI.sheet.codice === b.codice;
   return `<button type="button" class="row${sel ? ' sel' : ''}" data-act="apri" data-c="${esc(b.codice)}">
     <span class="m"><span class="tit"><b>${esc(b.nome || 'Senza nome')}</b><span class="chip ${s.cls}">${esc(s.chip)}</span></span>
-      <span>${esc(pianoTesto(b))}${esc(cop)}</span><small>Claude ${num(b.usate)}/${num(tetto)} · ${esc(visto)}</small></span>
+      <span>${esc(pianoTesto(b))}${esc(cop)}</span><small>Claude ${num(b.usate)}/${num(tetto)} · ${esc(visto)}${nuovi ? ` · <b>${nuovi === 1 ? 'un dato' : nuovi + ' dati'} dal bar da guardare</b>` : ''}</small></span>
     <span class="s">${I.chev}</span></button>`;
 }
 
@@ -1587,14 +1589,15 @@ function subCliente(b) {
       : `<p class="muted">Per mandarli al bar serve anche l’indirizzo del ponte.</p><button type="button" class="btn pri w" data-act="indirizzo">Incolla l’indirizzo</button>`}
       <p class="hint" style="margin:12px 0 0">Nel Barista Flow del bar: Impostazioni → Servizio e collegamenti → Attiva il servizio. ${esc(v)}.</p></section>
     <section class="card" id="ana"><h3>Anagrafica</h3>
+      ${b.dalBar && b.dalBar.il ? `<p class="hint">Dati mandati dal bar ${esc(quando(Date.parse(b.dalBar.il)))}: i campi vuoti si riempiono da soli, quelli diversi te li propongo qui sotto.</p>` : ''}
       ${b.telefono || b.email ? `<div class="contatti">${b.telefono ? `<a class="btn sm" href="tel:${esc(b.telefono.replace(/[^+0-9]/g, ''))}">${I.tel}${esc(b.telefono)}</a>` : ''}${b.email ? `<a class="btn sm" href="mailto:${esc(b.email)}">${I.mail}Email</a>` : ''}</div>` : ''}
-      <label class="fld"><span>Nome del bar</span><input type="text" data-k="an.nome" maxlength="80" value="${esc(b.nome)}" autocomplete="off"></label>
-      <label class="fld"><span>Ragione sociale</span><input type="text" data-k="an.ragione" maxlength="120" value="${esc(b.ragione)}" autocomplete="off"></label>
+      <label class="fld"><span>Nome del bar</span><input type="text" data-k="an.nome" maxlength="80" value="${esc(b.nome)}" autocomplete="off"></label>${notaDalBar(b, 'nome')}
+      <label class="fld"><span>Ragione sociale</span><input type="text" data-k="an.ragione" maxlength="120" value="${esc(b.ragione)}" autocomplete="off"></label>${notaDalBar(b, 'ragione')}
       <div class="g2"><label class="fld"><span>Partita IVA</span><input type="text" inputmode="numeric" data-k="an.piva" maxlength="20" value="${esc(b.piva)}" autocomplete="off"></label>
-        <label class="fld"><span>Referente</span><input type="text" data-k="an.referente" maxlength="80" value="${esc(b.referente)}" autocomplete="off"></label></div>
+        <label class="fld"><span>Referente</span><input type="text" data-k="an.referente" maxlength="80" value="${esc(b.referente)}" autocomplete="off"></label></div>${notaDalBar(b, 'piva')}${notaDalBar(b, 'referente')}
       <div class="g2"><label class="fld"><span>Telefono</span><input type="tel" data-k="an.telefono" maxlength="30" value="${esc(b.telefono)}" autocomplete="off"></label>
-        <label class="fld"><span>Email</span><input type="email" data-k="an.email" maxlength="120" value="${esc(b.email)}" autocomplete="off" autocapitalize="off"></label></div>
-      <label class="fld"><span>Indirizzo</span><input type="text" data-k="an.indirizzo" maxlength="200" value="${esc(b.indirizzo)}" autocomplete="off"></label>
+        <label class="fld"><span>Email</span><input type="email" data-k="an.email" maxlength="120" value="${esc(b.email)}" autocomplete="off" autocapitalize="off"></label></div>${notaDalBar(b, 'telefono')}${notaDalBar(b, 'email')}
+      <label class="fld"><span>Indirizzo</span><input type="text" data-k="an.indirizzo" maxlength="200" value="${esc(b.indirizzo)}" autocomplete="off"></label>${notaDalBar(b, 'indirizzo')}
       <label class="fld"><span>Note</span><input type="text" data-k="an.note" maxlength="300" value="${esc(b.note)}" autocomplete="off"></label>
       <p class="err" id="an-err" role="alert"></p>
       <button type="button" class="btn pri w" data-act="salva-anagrafica">Salva</button></section>
@@ -1664,6 +1667,13 @@ async function caricaLetture(codice) {
 // i valori di un modulo: data-k="pg.importo" → {importo}; le caselle danno vero o falso
 const valori = (root, pre) => Object.fromEntries([...root.querySelectorAll('[data-k]')].filter(el => !pre || el.dataset.k.startsWith(pre + '.')).map(el => [pre ? el.dataset.k.slice(pre.length + 1) : el.dataset.k, el.type === 'checkbox' ? el.checked : el.value]));
 const cliente = () => ST.bar.find(x => x.codice === UI.sheet.codice);
+/* i dati che il bar ha mandato (ponte 16) diversi da quelli del cliente: non contano spazi, maiuscole, il modo di scrivere
+   un telefono; uno che hai già tenuto («Tieni il mio») non si ripropone finché il bar non ne manda un altro */
+const CAMPI_BAR = {nome: 'Nome del bar', ragione: 'Ragione sociale', piva: 'Partita IVA', referente: 'Referente', telefono: 'Telefono', email: 'Email', indirizzo: 'Indirizzo'};
+const normaBar = (k, v) => { v = String(v || '').trim(); return k === 'telefono' ? v.replace(/[^+0-9]/g, '') : k === 'piva' ? v.replace(/\s/g, '').toUpperCase() : v.toLowerCase().replace(/\s+/g, ' '); };
+const daBar = (b, k) => { const d = b.dalBar, v = d && d.dati[k]; return v && normaBar(k, v) !== normaBar(k, b[k]) && normaBar(k, v) !== normaBar(k, d.tieni[k]) ? v : ''; };
+const diversiDalBar = b => Object.keys(CAMPI_BAR).filter(k => daBar(b, k));
+const notaDalBar = (b, k) => { const v = daBar(b, k); return v ? `<div class="dalbar" data-dalbar="${k}"><span>${esc(CAMPI_BAR[k])} dal bar: <b>${esc(v)}</b></span><span class="acts"><button type="button" class="btn sm" data-act="usa-dal-bar" data-k="${k}">Usa</button><button type="button" class="btn sm" data-act="tieni-mio" data-k="${k}">Tieni il mio</button></span></div>` : ''; };
 const campi = b => ({codice: b.codice, nome: b.nome, tetto: b.tetto || '', note: b.note, ragione: b.ragione, piva: b.piva, referente: b.referente, telefono: b.telefono, email: b.email, indirizzo: b.indirizzo, piano: b.piano, canone: b.canone || '', inizio: b.inizio, prova: b.prova, assistente: b.assistente ? 'si' : 'no'});
 const svuota = pre => { for (const k of Object.keys(UI.bozza)) if (k.startsWith(pre + '.')) delete UI.bozza[k]; };
 
@@ -1749,6 +1759,17 @@ const AZ = {
     const b = cliente(), v = valori($('#ana'), 'an');
     const r = await fai(el, 'cliente', {...campi(b), ...v}, $('#an-err'));
     if (r && r.ok) { svuota('an'); toast('Salvato.'); }
+  },
+  // un dato mandato dal bar: «Usa» lo salva al posto del tuo (con il resto della scheda com'è a schermo), «Tieni il mio» lo mette da parte
+  'usa-dal-bar': async el => {
+    const b = cliente(), k = el.dataset.k, v = b.dalBar && b.dalBar.dati[k];
+    if (!v) return;
+    const r = await fai(el, 'cliente', {...campi(b), ...valori($('#ana'), 'an'), [k]: v}, $('#an-err'));
+    if (r && r.ok) { svuota('an'); toast('Preso dal bar.'); }
+  },
+  'tieni-mio': async el => {
+    const b = cliente(), r = await fai(el, 'tieni-dal-bar', {codice: b.codice, campo: el.dataset.k}, $('#an-err'));
+    if (r && r.ok) toast('Tenuto il tuo.');
   },
   'salva-tetto': async el => {
     const b = cliente(), r = await fai(el, 'cliente', {...campi(b), tetto: valori($('#cl'), 'cl').tetto}, $('#cl-err'));

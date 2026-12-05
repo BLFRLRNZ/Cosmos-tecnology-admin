@@ -2,7 +2,7 @@
 (test/fake_pannello.js) che serve la pagina come HtmlService e risponde a google.script.run.
 Primo avvio guidato (chiave provata prima di salvarla, indirizzo per i bar, primo cliente con il codice da mandare),
 abbonamento (primo canone, pagamento proposto e registrato, modifica e rimozione), servizio scelto a mano, piano,
-interventi da fatturare, anagrafica con telefono ed email, nuovo codice, Claude con il tetto e le letture, testo che resta
+interventi da fatturare, anagrafica con telefono ed email, anagrafica dal bar (vuoti riempiti, diversi proposti con «Usa» e «Tieni il mio»), nuovo codice, Claude con il tetto e le letture, testo che resta
 mentre il ponte risponde, clienti da seguire e badge, incassi e margini, avvisi ai bar, regole degli abbonamenti, riepilogo
 per email, impostazioni di Claude, avviso dei crediti finiti, ricerca fra molti clienti, eliminazione, tema scuro, computer
 e pagina chiusa a chi non è il proprietario."""
@@ -169,6 +169,26 @@ try:
         rb = riga_bar(code)
         check(rb[7] == "Centrale s.r.l." and rb[8] == "'01234567890" and rb[10] == "'0965 123456" and rb[11] == "info@barcentrale.it" and rb[13] == "annuale", "anagrafica nel foglio, partita IVA e telefono come testo; l'abbonamento resta")
         check(pg.locator("#sheet a[href='tel:0965123456']").count() == 1 and pg.locator("#sheet a[href='mailto:info@barcentrale.it']").count() == 1, "telefono e email si toccano per chiamare o scrivere")
+
+        # ---------- l'anagrafica dal bar (ponte 16): i campi vuoti si riempiono, quelli diversi si propongono ----------
+        r = post("/macros/s/PROVA/exec", json.dumps({"codice": code, "cosa": "anagrafica", "dati": {"nome": "Bar Centrale", "ragione": "Centrale s.r.l.", "piva": "01234567890",
+            "referente": "Anna Rossi", "telefono": "0965123456", "email": "bar@centrale.it", "indirizzo": "Via Roma 1, Cittanova"}}))
+        check(r["ok"] and r["riempiti"] == ["referente", "indirizzo"], f"il bar manda i suoi dati: si riempiono solo i campi vuoti, referente e indirizzo ({r})")
+        ricarica = lambda: (pg.evaluate("document.querySelector('[data-act=aggiorna]').click()"), attendi(pg))   # la scheda aperta copre il pulsante
+        ricarica()
+        check(pg.locator("[data-k='an.referente']").input_value() == "Anna Rossi" and pg.locator("[data-k='an.indirizzo']").input_value() == "Via Roma 1, Cittanova"
+              and "Dati mandati dal bar" in testo(pg, "#ana"), "nella scheda: referente e indirizzo arrivati dal bar, e da quando")
+        note = pg.locator("#ana .dalbar")
+        check(note.count() == 1 and pg.locator("#ana [data-dalbar=email]").count() == 1 and "bar@centrale.it" in T(note.inner_text()),
+              "l’email del bar è diversa: proposta sotto il campo; telefono e partita IVA uguali (scritti in un altro modo) no")
+        pg.screenshot(path=str(DIR / "05b_dal_bar.png"), style=SENZA_TOAST)
+        clic(pg, "#ana [data-act=usa-dal-bar][data-k=email]")
+        check(riga_bar(code)[11] == "bar@centrale.it" and pg.locator("#ana .dalbar").count() == 0 and "Preso dal bar" in toast(pg), "«Usa»: l’email del bar va nella scheda, la proposta sparisce")
+        post("/macros/s/PROVA/exec", json.dumps({"codice": code, "cosa": "anagrafica", "dati": {"nome": "Bar Centrale Cittanova", "email": "bar@centrale.it"}}))
+        ricarica()
+        check(pg.locator("#ana [data-dalbar=nome]").count() == 1, "il bar cambia nome: proposto")
+        clic(pg, "#ana [data-act=tieni-mio][data-k=nome]")
+        check(pg.locator("#ana .dalbar").count() == 0 and riga_bar(code)[0] == "Bar Centrale" and "Tenuto il tuo" in toast(pg), "«Tieni il mio»: il nome resta, la proposta sparisce")
         pg.click("#sheet [data-act=chiedi][data-v=codice]")
         check("smette subito di funzionare" in testo(pg, "#sheet .conf"), "Nuovo codice: prima chiede conferma")
         clic(pg, "#sheet [data-act=cambia-codice]")

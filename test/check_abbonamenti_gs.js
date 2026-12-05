@@ -29,7 +29,7 @@ s.props.set('CHIAVE_API', 'sk-ant-api03-prova-0123456789abcdefghij');
 const P = (a, d) => s.pannello(a, d || {});
 const vbAss = st => st.bar.filter(b => ['BF-VECC-HIO2', 'BF-SPEN-TO22'].includes(b.codice)).every(b => b.assistente === true);
 let st = P('stato').stato;
-check(F.sheets.Bar.rows[0].length === 18 && F.sheets.Bar.rows[0][2] === 'Servizio' && F.sheets.Bar.rows[0][16] === 'Gratis fino al' && F.sheets.Bar.rows[0][17] === 'Assistente', 'il foglio «Bar» dei primi ponti prende le colonne nuove, fino ad «Assistente»');
+check(F.sheets.Bar.rows[0].length === 19 && F.sheets.Bar.rows[0][2] === 'Servizio' && F.sheets.Bar.rows[0][16] === 'Gratis fino al' && F.sheets.Bar.rows[0][17] === 'Assistente' && F.sheets.Bar.rows[0][18] === 'Dati dal bar', 'il foglio «Bar» dei primi ponti prende le colonne nuove, fino a «Dati dal bare»');
 check(vbAss(st), 'i bar di prima, con la colonna «Assistente» vuota, tengono l’assistente che avevano');
 check(['Pagamenti', 'Interventi', 'Avvisi'].every(n => F.sheets[n] && F.sheets[n].rows[0][0] === 'ID'), 'nascono i fogli «Pagamenti», «Interventi» e «Avvisi»');
 const vb = st.bar.find(b => b.codice === 'BF-VECC-HIO2'), sb = st.bar.find(b => b.codice === 'BF-SPEN-TO22');

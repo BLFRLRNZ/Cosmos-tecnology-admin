@@ -6,6 +6,7 @@
 // «Letture»; servizio limitato, richieste malformate, la sicura del mese, errori di Claude; lo stato per il pannello.
 const fs = require('fs'), path = require('path');
 const {crea, foglioFinto} = require('./gs_sandbox');
+const VER = +/var VERSIONE = (\d+);/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'apps-script', 'claude-ponte.gs'), 'utf8'))[1];   // la versione del ponte: le prove non cambiano a ogni versione
 const src = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'claude-ponte.gs'), 'utf8');
 
 let fails = 0;
@@ -45,7 +46,7 @@ const richiesta = (extra = {}) => ({codice: 'BF-7KQ3-M9XT', cosa: 'fatture', mod
 
 // GET: l'app sa che c'è il controllo delle fatture
 let r = get({codice: 'BF-7KQ3-M9XT'});
-check(r.ok && r.versione === 15 && r.fatture === true, `GET: ponte versione 15, controllo delle fatture acceso (${JSON.stringify({v: r.versione, f: r.fatture})})`);
+check(r.ok && r.versione === VER && r.fatture === true, `GET: ponte versione ${VER}, controllo delle fatture acceso (${JSON.stringify({v: r.versione, f: r.fatture})})`);
 check(get({codice: 'BF-AAAA-BBBB'}).fatture === false, 'GET: servizio limitato, niente controllo delle fatture');
 
 // 1. le righe di una fattura XML

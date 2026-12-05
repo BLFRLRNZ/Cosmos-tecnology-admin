@@ -2,6 +2,7 @@
 // Controlla bar e codici, tetto del mese, richiesta a Claude, pulizia dei dati letti, errori e registro delle letture.
 const fs = require('fs'), path = require('path');
 const {crea, foglioFinto} = require('./gs_sandbox');
+const VER = +/var VERSIONE = (\d+);/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'apps-script', 'claude-ponte.gs'), 'utf8'))[1];   // la versione del ponte: le prove non cambiano a ogni versione
 const src = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'claude-ponte.gs'), 'utf8');
 
 let fails = 0;
@@ -55,7 +56,7 @@ F.sheets.Bar.appendRow(['Bar Chiuso', 'BF-AAAA-BBBB', 'no', 200, 0, '', '']);
 F.sheets.Bar.appendRow(['Bar Nuovo', 'BF-CCCC-DDDD', '', '', 0, '', '']);
 
 let r = get({});
-check(r.ok && r.servizio === 'barista-flow-claude' && r.versione === 15 && /pannello si apre solo/.test(r.pannello), 'senza codice: il ponte risponde che c’è, e del pannello solo che non è per tutti');
+check(r.ok && r.servizio === 'barista-flow-claude' && r.versione === VER && /pannello si apre solo/.test(r.pannello), 'senza codice: il ponte risponde che c’è, e del pannello solo che non è per tutti');
 r = get({codice: ' bf-7kq3-m9xt '});
 check(r.ok && r.bar === 'Bar Centrale' && r.tetto === 5 && r.rimaste === 5, `codice con spazi e minuscole: ${JSON.stringify(r)}`);
 check(get({codice: 'BF-ZZZZ-ZZZZ'}).errore === 'codice' && get({codice: 'x'}).errore === 'codice', 'codice sconosciuto o malformato');
@@ -302,7 +303,7 @@ check(!senzaDate(s.pannello('stato').stato), 'dopo tutte le azioni, ancora nessu
 // la chiusura di cassa (Prima nota del bar, dalla versione 13): istruzioni e schema suoi, reparti del bar, importi puliti
 F.sheets.Bar.appendRow(['Bar Cassa', 'BF-CASS-A013', '', 50, 0, '', '']);
 r = get({codice: 'BF-CASS-A013'});
-check(r.ok && r.versione === 15 && r.chiusura === true && r.fatture === true, `GET: la lettura della chiusura c’è con il servizio attivo (${JSON.stringify({v: r.versione, c: r.chiusura})})`);
+check(r.ok && r.versione === VER && r.chiusura === true && r.fatture === true, `GET: la lettura della chiusura c’è con il servizio attivo (${JSON.stringify({v: r.versione, c: r.chiusura})})`);
 F.sheets.Bar.appendRow(['Bar Fermo', 'BF-FERM-O013', 'no', 50, 0, '', '']);
 r = get({codice: 'BF-FERM-O013'});
 check(r.ok && r.chiusura === false && post({codice: 'BF-FERM-O013', cosa: 'chiusura', foto: foto()}).errore === 'sospeso', 'con il servizio sospeso niente lettura della chiusura');
