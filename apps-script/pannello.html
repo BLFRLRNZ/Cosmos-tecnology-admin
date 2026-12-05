@@ -32,7 +32,7 @@ setTimeout(function () {
    ottone come filo sottile, stati in bordeaux, ocra e salvia; un solo carattere, Instrument Sans). */
 :root{
   color-scheme:light dark;
-  --bg:#f1f1ec;--surf:#fff;--surf2:#ecece5;--surf3:#e1e1d8;
+  --bg:#f4f1eb;--surf:#fff;--surf2:#ecece5;--surf3:#e1e1d8;
   --edge:rgba(23,33,29,.09);--line:rgba(23,33,29,.10);--line2:rgba(23,33,29,.16);
   --ink:#17211d;--ink2:#5c6661;--ink3:#959d98;
   --pri:#1e3d33;--onpri:#f7f2e8;--pritint:rgba(30,61,51,.08);
@@ -343,6 +343,21 @@ body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 .sc-sotto{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:12px;padding:16px 20px calc(env(safe-area-inset-bottom) + 22px);text-align:center}
 .sc-sotto p{margin:0;max-width:360px;font-size:15.5px;font-weight:550;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sc-sotto .btn{min-width:160px;background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+/* ===== RINFRESCATA: senza bordi, più leggera (la stessa di Barista Flow) =====
+   Le superfici si distinguono per il colore e un'ombra appena accennata, non per il filo intorno; pulsanti e campi
+   secondari sono riempiti con una velatura invece che contornati; righe un po' più basse */
+:root{--bg:#f4f1eb;--surf2:#edeae2;--surf3:#e3dfd5;--edge:transparent;--line:rgba(23,33,29,.06);--velo:rgba(40,45,30,.06);--velo2:rgba(40,45,30,.10);
+  --sh1:0 1px 2px rgba(60,50,30,.05),0 6px 18px rgba(60,50,30,.04)}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1311;--surf2:#1b2622;--surf3:#26332e;--edge:transparent;--line:rgba(237,233,224,.07);--velo:rgba(237,233,224,.08);--velo2:rgba(237,233,224,.13);
+  --sh1:0 1px 2px rgba(0,0,0,.3)}}
+.btn{background:var(--velo);box-shadow:none}
+.sh-head .btn.icon{background:var(--velo);box-shadow:none}
+input[type=text],input[type=url],input[type=password],input[type=search],input[type=email],input[type=tel],input[type=date],select,textarea{background-color:var(--velo);border-color:transparent}
+input:focus,select:focus,textarea:focus{background-color:var(--surf)}
+.srch input{background-color:var(--surf)}
+.seg,.conn{box-shadow:none}
+.empty{box-shadow:var(--sh1)}
+.row{min-height:58px;padding:10px 16px}
 </style>
 </head>
 <body>

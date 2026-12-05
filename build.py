@@ -50,7 +50,7 @@ TESTA = """<meta name="viewport" content="width=device-width, initial-scale=1, v
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BF Admin">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f1f1ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#f4f1eb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c1311" media="(prefers-color-scheme: dark)">
 <style>@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}</style>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
