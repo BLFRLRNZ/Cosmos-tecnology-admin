@@ -162,7 +162,7 @@ chi = 'qualcuno.altro@gmail.com';
 check(/si apre solo/.test(nega()) && !s.doGet({parameter: {}}).html && get({}).servizio === 'barista-flow-claude', 'pannello: un altro account vede solo che il ponte c’è');
 chi = ' Ponte.Bar@gmail.com';   // maiuscole e spazi: è sempre il proprietario
 const pag = s.doGet({parameter: {}});
-check(pag.html && pag.title === 'Barista Flow · Claude' && /width=device-width/.test(pag.metas.viewport), 'proprietario: la pagina del pannello, con titolo e viewport');
+check(pag.html && pag.title === 'Cosmos' && /width=device-width/.test(pag.metas.viewport), 'proprietario: la pagina del pannello, con titolo e viewport');
 check(get({codice: 'BF-7KQ3-M9XT'}).bar === 'Bar Centrale', 'proprietario: con il codice il ponte risponde come ai bar');
 const stIn = statoPagina(pag.html);
 check(!pag.html.includes('/*STATO*/null') && stIn.bar.length === 3 && stIn.chiave.impostata && stIn.chiave.fine === 'ghij' && !pag.html.includes('sk-ant-prova'), 'la pagina porta già lo stato, con solo le ultime cifre della chiave');
@@ -255,7 +255,7 @@ const nBar = () => F.sheets.Bar.rows.length - 1, riga = c => F.sheets.Bar.rows.f
 check(!s.pannello('aggiungi', {nome: '  '}).ok && !s.pannello('aggiungi', {nome: 'X', tetto: 'tanti'}).ok && nBar() === 3, 'nuovo bar: serve il nome, e il tetto è un numero');
 rr = s.pannello('aggiungi', {nome: '  Caffè   Roma ', note: 'Sig. Rossi'});
 const cR = rr.codice, rigaR = F.sheets.Bar.rows.at(-1);
-check(rr.ok && /^BF-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(cR) && rigaR[0] === 'Caffè Roma' && rigaR[1] === cR && rigaR[2] === 'automatico' && rigaR[3] === '' && rigaR[6] === 'Sig. Rossi' && rigaR.length === 18 && rigaR[17] === 'no', `nuovo bar nel foglio, senza assistente se non si sceglie: ${JSON.stringify(rigaR)}`);
+check(rr.ok && /^BF-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(cR) && rigaR[0] === 'Caffè Roma' && rigaR[1] === cR && rigaR[2] === 'automatico' && rigaR[3] === '' && rigaR[6] === 'Sig. Rossi' && rigaR.length === 20 && rigaR[17] === 'no' && rigaR[19] === 'baristaflow', `nuovo bar nel foglio, senza assistente se non si sceglie: ${JSON.stringify(rigaR)}`);
 check(rr.stato.bar.some(b => b.codice === cR && b.usate === 0 && b.tetto === null) && get({codice: cR}).tetto === 150, 'il codice nuovo vale subito, con il tetto predefinito');
 rr = s.pannello('aggiungi', {nome: '=SOMMA(1;2)', tetto: '40'});
 check(F.sheets.Bar.rows.at(-1)[0] === "'=SOMMA(1;2)" && F.sheets.Bar.rows.at(-1)[3] === 40, 'un nome che comincia con = resta testo, non diventa una formula');
@@ -332,9 +332,9 @@ check(/Servono soprattutto lotto/.test(s.richiesta({}, 'lotto')) && /Chiusura di
 
 // il menu del foglio
 s.onOpen();
-check(ui.menu && ui.menu.nome === 'Barista Flow' && ui.menu.voci.length === 1 && ui.menu.voci[0][1] === 'apriPannello', 'menu del foglio: Apri il pannello');
+check(ui.menu && ui.menu.nome === 'Cosmos' && ui.menu.voci.length === 1 && ui.menu.voci[0][1] === 'apriPannello', 'menu del foglio: Cosmos → Apri la console');
 s.apriPannello();
-check(ui.dialogo && ui.dialogo.h.w === 480 && /^<!DOCTYPE html>/.test(ui.dialogo.h.html) && ui.dialogo.titolo === 'Barista Flow · Claude', 'dal foglio il pannello si apre in una finestra');
+check(ui.dialogo && ui.dialogo.h.w === 480 && /^<!DOCTYPE html>/.test(ui.dialogo.h.html) && ui.dialogo.titolo === 'Cosmos', 'dal foglio il pannello si apre in una finestra');
 
 console.log(fails ? `\n${fails} controlli falliti` : '\nPonte di Claude: tutto a posto');
 process.exit(fails ? 1 : 0);

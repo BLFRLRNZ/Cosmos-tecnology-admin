@@ -89,7 +89,7 @@ try:
         tel = tctx.new_page(); ascolta(tel, "iPhone")
         tel.goto(APP)
         tel.wait_for_selector("#abbina")
-        check(tel.title() == "Barista Flow Admin" and tel.locator("#tabs").is_hidden(), "primo avvio dell’app: la schermata del codice, senza sezioni in basso")
+        check(tel.title() == "Cosmos" and tel.locator("#tabs").is_hidden(), "primo avvio dell’app: la schermata del codice, senza sezioni in basso")
         check(tel.locator("#ab-url").is_visible() and tel.locator("#ab-nome").input_value() == "iPhone", "chiede l’indirizzo del ponte; il nome del dispositivo è già «iPhone»")
         check(tel.locator("[data-act=scansiona].pri").is_visible() and "Inquadra il QR" in testo(tel, "[data-act=scansiona]") and "oppure con il codice" in testo(tel, "#abbina"), "prima il pulsante «Inquadra il QR», poi il codice a mano")
         check(tel.evaluate("document.activeElement && document.activeElement.tagName") not in ("INPUT", "TEXTAREA"), "sul telefono nessun campo si apre da solo: la tastiera non copre il QR")
@@ -111,14 +111,14 @@ try:
         # il codice dalla console su Google
         codice = nuovo_codice(con)
         check(re.fullmatch(r"\d{6}", codice) is not None and "10 minuti" in testo(con, "#sheet") and "scade alle" in testo(con, "#sheet").lower(), f"console: il codice ({codice}), vale 10 minuti, con l’ora in cui scade")
-        check(con.locator("#sheet .url").count() == 0 and con.locator("#ab-qr").count() == 0 and "Indirizzo per i bar" in testo(con, "#sheet"), "senza indirizzo per i bar niente QR: il foglio spiega dove salvarlo")
+        check(con.locator("#sheet .url").count() == 0 and con.locator("#ab-qr").count() == 0 and "Indirizzo del servizio" in testo(con, "#sheet"), "senza indirizzo del servizio niente QR: il foglio spiega dove salvarlo")
         con.screenshot(path=str(DIR / "02_console_codice.png"), style=SENZA_TOAST)
         sbagliato = f"{(int(codice) + 1) % 1000000:06d}"
         tel.fill("#ab-url", "  " + PONTE + "  "); tel.fill("#ab-codice", sbagliato); clic(tel, "[data-act=abbina-qui]")
         check("non è giusto" in testo(tel, "#ab-err"), "codice sbagliato: si può riprovare")
         tel.fill("#ab-codice", codice[:3] + " " + codice[3:]); tel.fill("#ab-nome", "iPhone di Lorenzo"); clic(tel, "[data-act=abbina-qui]")
         tel.wait_for_selector(".tabs button")
-        check(tel.locator("#abbina").count() == 0 and tel.locator(".tabs [aria-current=page]").inner_text() == "Clienti", "codice giusto (anche con lo spazio): l’app si apre su Clienti")
+        check(tel.locator("#abbina").count() == 0 and tel.locator(".tabs [aria-current=page]").inner_text() == "App", "codice giusto (anche con lo spazio): l’app si apre sulla casa delle app")
         check("Collegato" in toast(tel) and "iPhone di Lorenzo collegato al ponte di " + OWNER in testo(tel, ".foot"), "in fondo: il dispositivo e l’account del ponte")
         coll = tel.evaluate("JSON.parse(localStorage.getItem('bf-admin'))")
         ds = dispositivi()
@@ -142,8 +142,10 @@ try:
 
         # riaperta, è ancora collegata
         tel.reload(); tel.wait_for_selector(".tabs button")
-        check(tel.locator("#abbina").count() == 0 and "Bar Prova" in testo(tel, "#app"), "riaprendo l’app: già collegata, con i clienti")
-        tel.click(".tabs [data-v=impostazioni]")
+        check(tel.locator("#abbina").count() == 0 and "1 cliente" in testo(tel, "#app") and tel.locator("#le-app .row").count() == 2, "riaprendo l’app: già collegata, sulla casa delle app (Barista Flow e Atlas)")
+        tel.click(".tabs [data-v=clienti]")
+        check("Bar Prova" in testo(tel, "#app"), "in Clienti il cliente nuovo")
+        tel.click("[data-act=tab][data-v=impostazioni]:visible")   # sul telefono: l’ingranaggio in alto
         check("iPhone di Lorenzo (questo)" in testo(tel, "#cfg-app"), "nell’app, in Impostazioni: «(questo)» accanto al telefono")
         tel.screenshot(path=str(DIR / "04_impostazioni.png"), full_page=True, style=SENZA_TOAST)
 
@@ -231,12 +233,12 @@ try:
 
         # il sito dell'app: manifest, icone, service worker, carattere
         head = tel.evaluate("document.head.innerHTML")
-        check('rel="manifest"' in head and 'apple-touch-icon' in head and 'apple-mobile-web-app-title" content="BF Admin"' in head and "fonts.googleapis" not in head, "testa dell’app: manifest, icona per la schermata Home, nome corto, niente Google Fonts")
-        codes = tel.evaluate("Promise.all(['manifest.webmanifest','sw.js','icone/icon.svg','icone/icon-180.png','icone/icon-192.png','icone/icon-512.png','icone/icon-maskable-512.png','fonts/InstrumentSans.woff2'].map(u => fetch(u).then(r => r.status)))")
+        check('rel="manifest"' in head and 'apple-touch-icon' in head and 'apple-mobile-web-app-title" content="Cosmos"' in head and "fonts.googleapis" not in head, "testa dell’app: manifest, icona per la schermata Home, nome corto, niente Google Fonts")
+        codes = tel.evaluate("Promise.all(['manifest.webmanifest','sw.js','icone/icon.svg','icone/icon-180.png','icone/icon-192.png','icone/icon-512.png','icone/icon-maskable-512.png','fonts/Geist-Variable.woff2'].map(u => fetch(u).then(r => r.status)))")
         check(all(c == 200 for c in codes), f"manifest, service worker, icone e carattere ci sono: {codes}")
         man = json.loads((ROOT / "manifest.webmanifest").read_text())
-        check(man["display"] == "standalone" and man["short_name"] == "BF Admin" and any(i.get("purpose") == "maskable" for i in man["icons"]), "manifest: app a schermo intero, nome corto, icona maskable")
-        check(tel.evaluate("document.fonts.check('16px \"Instrument Sans\"')"), "il carattere arriva dal sito dell’app")
+        check(man["display"] == "standalone" and man["short_name"] == "Cosmos" and any(i.get("purpose") == "maskable" for i in man["icons"]), "manifest: app a schermo intero, nome corto, icona maskable")
+        check(tel.evaluate("document.fonts.check('16px \"Geist\"')"), "il carattere (Geist) arriva dal sito dell’app")
         tel.emulate_media(color_scheme="dark"); tel.wait_for_timeout(100)
         tel.screenshot(path=str(DIR / "06_scollegato_scuro.png"), style=SENZA_TOAST)
         check(not errs, f"nessun errore nelle pagine: {errs}")

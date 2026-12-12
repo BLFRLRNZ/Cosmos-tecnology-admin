@@ -1,11 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Cosmos: le orbite in ambra sul fondo grafite, come la console. Riempie tutto il quadrato e il segno sta nel cerchio
+       centrale: va bene anche come icona «maskable» -->
   <defs>
-    <radialGradient id="g" cx="0.3" cy="0.2" r="1"><stop offset="0" stop-color="#ecdcb4"/><stop offset="0.55" stop-color="#c9a464"/><stop offset="1" stop-color="#94702f"/></radialGradient>
+    <radialGradient id="g" cx="50%" cy="-8%" r="105%"><stop offset="0" stop-color="#3a2f1c"/><stop offset=".45" stop-color="#1a1e23"/><stop offset="1" stop-color="#0e1114"/></radialGradient>
   </defs>
   <rect width="512" height="512" fill="url(#g)"/>
-  <circle cx="256" cy="256" r="178" fill="none" stroke="#1b382f" stroke-width="3" opacity="0.5"/>
-  <g transform="translate(256 252) scale(12.6) translate(-11.5 -11.7)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15">
-    <path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0M6.1 9.6h10.8" stroke="#16302a"/>
-    <path d="M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#fbf5e8"/>
+  <g transform="translate(256 256) scale(13) translate(-12 -12)" fill="none" stroke="#ffb21e" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3.6"/>
+    <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/>
   </g>
+  <circle cx="371" cy="198" r="9" fill="#ffb21e" opacity=".9"/>
 </svg>

@@ -1,4 +1,4 @@
-"""Barista Flow Admin: la console del servizio in due forme, dallo stesso file apps-script/pannello.html.
+"""Cosmos (prima Barista Flow Admin): la console delle app di Cosmos Technology in due forme, dallo stesso file apps-script/pannello.html.
 
 - Nello script del ponte (apps-script/claude-ponte.gs): la pagina che Google mostra al proprietario, così su Google
   si incolla un file solo.
@@ -40,19 +40,18 @@ FONT = re.compile(r'<link rel="preconnect" href="https://fonts\.googleapis\.com"
 app, nf = FONT.subn("", pan)
 assert nf == 1, "attesi i tre link di Google Fonts in pannello.html"
 TESTA = """<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Barista Flow Admin</title>
-<meta name="description" content="La console del servizio di Barista Flow: clienti, abbonamenti, incassi, letture con Claude e avvisi ai bar.">
+<title>Cosmos</title>
+<meta name="description" content="Cosmos, la console delle app di Cosmos Technology: i clienti di Barista Flow e di Atlas, abbonamenti, incassi, Claude e avvisi.">
 <meta name="barista-admin-versione" content="/*VERSIONE*/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="BF Admin">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f4f1eb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0c1311" media="(prefers-color-scheme: dark)">
-<style>@font-face{font-family:"Instrument Sans";src:url(fonts/InstrumentSans.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}</style>
+<meta name="apple-mobile-web-app-title" content="Cosmos">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1114">
+<style>@font-face{font-family:"Geist";src:url(fonts/Geist-Variable.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}</style>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 """
 app = app.replace("<!--APP-->\n", TESTA).replace("/*STATO*/null", "null")

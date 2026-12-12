@@ -4,8 +4,9 @@ Primo avvio guidato (chiave provata prima di salvarla, indirizzo per i bar, prim
 abbonamento (primo canone, pagamento proposto e registrato, modifica e rimozione), servizio scelto a mano, piano,
 interventi da fatturare, anagrafica con telefono ed email, anagrafica dal bar (vuoti riempiti, diversi proposti con «Usa» e «Tieni il mio»), nuovo codice, Claude con il tetto e le letture, testo che resta
 mentre il ponte risponde, clienti da seguire e badge, incassi e margini, avvisi ai bar, regole degli abbonamenti, riepilogo
-per email, impostazioni di Claude, avviso dei crediti finiti, ricerca fra molti clienti, eliminazione, tema scuro, computer
-e pagina chiusa a chi non è il proprietario."""
+per email, impostazioni di Claude, avviso dei crediti finiti, ricerca fra molti clienti, eliminazione, Cosmos con più app
+(la casa delle app, Atlas con i suoi clienti e i suoi avvisi, filtri per app), aspetto (grafite, chiaro, come il dispositivo),
+computer e pagina chiusa a chi non è il proprietario."""
 import datetime, json, pathlib, re, socket, subprocess, sys, urllib.request, zoneinfo
 from urllib.parse import unquote
 from playwright.sync_api import sync_playwright
@@ -73,7 +74,10 @@ try:
         # ---------- primo avvio ----------
         pg.goto(URL)
         check(pg.locator(".guida li").count() == 3 and pg.locator(".guida li.ok").count() == 0 and pg.locator("#lista").count() == 0, "primo avvio: tre passi da fare, niente elenco vuoto")
-        check(pg.locator(".tabs > button").count() == 5 and pg.locator(".tabs [aria-current=page]").inner_text() == "Clienti", "in basso le cinque sezioni, su Clienti")
+        check(pg.locator(".tabs > button:visible").count() == 5 and pg.locator(".tabs [aria-current=page]").get_attribute("data-v") == "app" and pg.locator(".top [data-act=tab][data-v=impostazioni]").is_visible(),
+              "in basso cinque sezioni, sulla casa delle app; le impostazioni con l’ingranaggio in alto")
+        check(pg.title() == "Cosmos" and testo(pg, ".top .names b") == "Cosmos" and pg.locator("#le-app .row").count() == 2 and testo(pg, "#le-app").count("Ancora nessun cliente") == 2,
+              "si chiama Cosmos: nella casa le app, Barista Flow e Atlas, ancora senza clienti")
         pg.screenshot(path=str(DIR / "01_primo_avvio.png"), full_page=True, style=SENZA_TOAST)
         st = stato()["sheets"]
         check(all(n in st for n in ("Bar", "Letture", "Pagamenti", "Interventi", "Avvisi")) and st["Bar"][0][2] == "Servizio", "aprendo il pannello i fogli si preparano da soli")
@@ -93,6 +97,7 @@ try:
 
         # ---------- il primo cliente ----------
         pg.click(".guida [data-act=nuovo]")
+        check(pg.locator("#sheet [data-seg=prodotto] [aria-pressed=true]").inner_text() == "Barista Flow" and pg.locator("#sheet [data-seg=prodotto] button").count() == 2, "nuovo cliente: si sceglie l’app, di partenza Barista Flow")
         check(pg.locator("#sheet [data-seg=piano] [aria-pressed=true]").inner_text() == "Mensile" and pg.locator("#sheet [data-k=inizio]").input_value() == iso(OGGI), "nuovo cliente: mensile, dall'inizio di oggi")
         check(pg.locator("#sheet [data-seg=assistente] [aria-pressed=true]").inner_text() == "Solo gestionale" and "chat Aiuto" in testo(pg, "#sheet"), "nuovo cliente: di partenza solo gestionale, con la spiegazione dei due piani")
         clic(pg, "[data-act=crea-cliente]")
@@ -219,13 +224,19 @@ try:
         rpc("pagamento", {"codice": cP, "importo": "120", "fino": iso(giorni(2))})
         cliente("Gelateria Polo")
         pg.click("[data-act=aggiorna]:visible"); attendi(pg)
+        check(T(pg.locator(".hero h1").inner_text()).startswith("170,50 €") and testo(pg, ".alb b") == "3 clienti da seguire" and "2 in ritardo" in testo(pg, ".alb")
+              and "5 clienti · 3 da seguire" in testo(pg, "#le-app [data-v=baristaflow]") and "Ancora nessun cliente" in testo(pg, "#le-app [data-v=atlas]"),
+              "nella casa: i canoni al mese, tre clienti da seguire, Barista Flow con cinque clienti")
+        pg.screenshot(path=str(DIR / "06a_casa.png"), full_page=True, style=SENZA_TOAST)
+        pg.click("[data-act=vai-seguire]")
+        check(pg.locator(".tabs [aria-current=page]").get_attribute("data-v") == "clienti" and [T(x) for x in pg.locator("#lista .row .m b").all_inner_texts()] == ["Bar Stazione", "Caffè Roma", "Pasticceria Dolce Vita"],
+              "dalla casa, «3 clienti da seguire»: in Clienti prima i sospesi, poi i limitati, poi le scadenze")
+        pg.screenshot(path=str(DIR / "06_da_seguire.png"), style=SENZA_TOAST)
+        pg.click("[data-act=filtro][data-v=tutti]")
         chips = {T(r.locator(".m b").first.inner_text()): T(r.locator(".chip").inner_text()) for r in pg.locator("#lista .row").all()}
         check(chips == {"Bar Centrale": "In regola", "Bar Stazione": "Sospeso", "Caffè Roma": "Limitato", "Pasticceria Dolce Vita": "In scadenza", "Gelateria Polo": "Senza abbonamento"}, f"ogni cliente con il suo stato: {chips}")
         check(pg.locator(".tabs .n").inner_text() == "3" and "2 in ritardo" in testo(pg, ".hero .sub") and "1 in scadenza" in testo(pg, ".hero .sub"), "il numero rosso su Clienti: tre da seguire")
-        pg.click("[data-act=filtro][data-v=seguire]")
-        check([T(x) for x in pg.locator("#lista .row .m b").all_inner_texts()] == ["Bar Stazione", "Caffè Roma", "Pasticceria Dolce Vita"], "Da seguire: prima i sospesi, poi i limitati, poi le scadenze")
-        pg.screenshot(path=str(DIR / "06_da_seguire.png"), style=SENZA_TOAST)
-        pg.click("[data-act=filtro][data-v=tutti]")
+        check(pg.locator("#filtri-app").count() == 0 and pg.locator("#lista .app-tag").count() == 0, "con una sola app: niente filtri per app né etichette")
         pg.locator("#lista .row", has_text="Caffè Roma").click()
         check(testo(pg, "#sheet .stato b.t") == "Limitato" and "niente lettura con Claude" in testo(pg, "#sheet .stato") and "va in sola lettura" in testo(pg, "#sheet .stato"), "Caffè Roma: limitato, e quando andrà in sola lettura")
         check(bar_app(cL)["servizio"]["stato"] == "limitato" and bar_app(cL, leggi=True)["errore"] == "limitato", "il bar limitato non legge con Claude")
@@ -261,7 +272,7 @@ try:
         check("tolto" in toast(pg) and len(bar_app(cL)["avvisi"]) == 1, "avviso tolto")
 
         # ---------- impostazioni: regole, riepilogo per email, Claude ----------
-        pg.click("[data-act=tab][data-v=impostazioni]")
+        pg.click("[data-act=tab][data-v=impostazioni]:visible")
         pg.fill("[data-k='abb.limitaDopo']", "40"); clic(pg, "[data-act=salva-abb]")
         check("dopo la limitazione" in testo(pg, "#abb-err"), "limitare dopo aver sospeso: errore")
         pg.fill("[data-k='abb.limitaDopo']", "25"); pg.fill("[data-k='abb.contatto']", "Luca · 333 1234567"); clic(pg, "[data-act=salva-abb]")
@@ -368,13 +379,63 @@ try:
         clic(pg, "#sheet [data-act=elimina]")
         check(not aperto(pg) and "eliminato" in toast(pg) and pg.locator("#lista .row", has_text="Bar Duomo").count() == 0, "eliminato: sparisce dall'elenco")
 
-        # ---------- tema scuro e computer ----------
-        pg.emulate_media(color_scheme="dark"); pg.wait_for_timeout(150)
-        check(pg.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(12, 19, 17)", "tema scuro")
+        # ---------- Atlas: un’altra app di Cosmos, con i suoi clienti ----------
+        pg.click(".tabs [data-v=app]")
+        pg.click("#le-app [data-act=app][data-v=atlas]"); pg.wait_for_timeout(150)
+        check(testo(pg, "#sheet .sh-head h2") == "Atlas" and "Ancora nessun cliente di Atlas." in testo(pg, "#sheet") and "AT-" in testo(pg, "#sheet .hint"), "dalla casa si apre Atlas: ancora senza clienti, i codici cominciano con AT-")
+        pg.click("#sheet [data-act=nuovo][data-v=atlas]")
+        check(pg.locator("#sheet [data-seg=prodotto] [aria-pressed=true]").inner_text() == "Atlas" and pg.locator("#sheet [data-seg=assistente]").count() == 0 and "Nome dell’impresa" in testo(pg, "#sheet"),
+              "Nuovo cliente da Atlas: l’app è già Atlas, il nome è dell’impresa, niente assistente")
+        pg.fill("#sheet [data-k=nome]", "Edil Sud"); pg.fill("#sheet [data-k=canone]", "59"); clic(pg, "[data-act=crea-cliente]")
+        codeA = pg.locator("#sheet .code").inner_text()
+        check(re.fullmatch(r"AT-[A-Z2-9]{4}-[A-Z2-9]{4}", codeA) is not None and riga_bar(codeA)[19] == "atlas" and "Atlas" in testo(pg, "#sheet .sh-app") and pg.locator("#sheet [data-act=sub][data-v=claude]").count() == 0,
+              f"creata l’impresa ({codeA}): un codice di Atlas, e nella scheda niente Claude")
+        msg = unquote(pg.locator("#sheet a.btn[href^='https://wa.me/']").get_attribute("href").split("text=", 1)[1])
+        check(msg.startswith("Atlas · Attivazione del servizio") and "Impostazioni → Servizio → Attiva il servizio" in msg and IND in msg and "Codice dell’impresa:\n" + codeA in msg, "il messaggio per l’impresa: dove si scrive in Atlas, indirizzo e codice")
+        pg.screenshot(path=str(DIR / "15_atlas_cliente.png"), style=SENZA_TOAST)
+        atlas = lambda c: json.loads(urllib.request.urlopen(URL + "?codice=" + c + "&app=1.0&prodotto=atlas").read())
+        r = atlas(codeA)
+        check(r["ok"] and r["prodotto"] == "atlas" and r["cliente"] == "Edil Sud" and r["servizio"]["primo"] and "lettura" not in r, "Atlas si collega con il suo codice: l’abbonamento, senza Claude")
+        check(bar_app(codeA).get("errore") == "app" and bar_app(codeA).get("app") == "Atlas" and atlas(cP).get("app") == "Barista Flow", "i codici valgono solo nella loro app, e l’errore dice di quale sono")
+        pg.keyboard.press("Escape")
+        pg.click(".tabs [data-v=clienti]")
+        check(pg.locator("#filtri-app .fch").count() == 3 and testo(pg, "#lista .row:has-text('Edil Sud') .app-tag") == "Atlas", "due app con clienti: i filtri per app, e ogni riga con la sua app")
+        pg.click("#filtri-app [data-v=atlas]")
+        check([T(x) for x in pg.locator("#lista .row .m b").all_inner_texts()] == ["Edil Sud"], "filtro Atlas: solo le imprese")
+        pg.screenshot(path=str(DIR / "15_atlas.png"), style=SENZA_TOAST)
+        pg.click("#filtri-app [data-v='']")
+        pg.click(".tabs [data-v=app]")
+        check("1 cliente" in testo(pg, "#le-app [data-v=atlas]") and "59 €" in testo(pg, "#le-app [data-v=atlas]") and "in 2 app" in testo(pg, ".hero .sub"), "nella casa: Atlas con il suo cliente e il suo canone")
+        pg.click(".tabs [data-v=incassi]")
+        check(pg.locator("#per-app .row").count() == 2 and "Atlas" in testo(pg, "#per-app"), "Incassi: anche app per app")
+        pg.click(".tabs [data-v=avvisi]"); pg.click("[data-act=avviso]:not([data-id])")
+        check(pg.locator("#sheet [data-k=a]").input_value() == "tutti:tutte", "con due app l’avviso va, di partenza, ai clienti di tutte")
+        pg.select_option("#sheet [data-k=a]", "tutti:atlas"); pg.fill("#sheet [data-k=testo]", "Lunedì aggiorniamo Atlas."); clic(pg, "[data-act=salva-avviso]")
+        check([x["testo"] for x in atlas(codeA)["avvisi"]] == ["Lunedì aggiorniamo Atlas."] and len(bar_app(cP)["avvisi"]) == 1, "l’avviso ai clienti di Atlas: lo vede l’impresa, i bar no (e i bar non vedono quello di Barista Flow in Atlas)")
+        check("Tutte le imprese · Atlas" in testo(pg, "#app .list"), "nell’elenco: a chi va, le imprese di Atlas")
+
+        # ---------- aspetto: grafite di serie, chiaro, o come il dispositivo ----------
+        bg = lambda: pg.evaluate("getComputedStyle(document.body).backgroundColor")
+        GRAFITE, CHIARO = "rgb(14, 17, 20)", "rgb(242, 243, 245)"
+        check(bg() == GRAFITE and pg.evaluate("document.documentElement.dataset.theme") == "dark", "di serie il tema grafite, anche con il telefono in chiaro")
+        pg.click("[data-act=tab][data-v=impostazioni]:visible"); pg.click("#cfg-tema [data-act=tema][data-v=light]"); pg.wait_for_timeout(120)
+        check(bg() == CHIARO and pg.evaluate("localStorage.getItem('cosmos-tema')") == "light" and pg.locator("#cfg-tema [aria-pressed=true]").inner_text() == "Chiaro", "Impostazioni → Aspetto → Chiaro")
+        pg.screenshot(path=str(DIR / "11_chiaro.png"), full_page=True, style=SENZA_TOAST)
+        pg.reload(); pg.wait_for_selector(".tabs button")
+        check(bg() == CHIARO and pg.locator(".tabs [aria-current=page]").get_attribute("data-v") == "app", "riaprendo la console resta chiara, sulla casa delle app")
+        pg.click("[data-act=tab][data-v=impostazioni]:visible"); pg.click("#cfg-tema [data-act=tema][data-v=auto]")
+        pg.emulate_media(color_scheme="dark"); pg.wait_for_timeout(150); scuro = bg()
+        pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(150)
+        check(scuro == GRAFITE and bg() == CHIARO, "«Come il dispositivo»: segue il tema del telefono")
+        pg.click("#cfg-tema [data-act=tema][data-v=dark]"); pg.wait_for_timeout(120)
+        check(bg() == GRAFITE, "di nuovo grafite")
+        pg.click(".tabs [data-v=clienti]")
         pg.screenshot(path=str(DIR / "11_scuro.png"), full_page=True, style=SENZA_TOAST)
         pg.locator("#lista .row", has_text="Caffè Roma").click(); pg.wait_for_timeout(300)
         pg.screenshot(path=str(DIR / "12_scuro_cliente.png"), style=SENZA_TOAST)
-        pg.keyboard.press("Escape"); pg.emulate_media(color_scheme="light")
+        pg.keyboard.press("Escape")
+
+        # ---------- computer ----------
         # schermo grande, come l'iPad in orizzontale o il computer: sezioni a sinistra, scheda del cliente accanto all'elenco
         pg.set_viewport_size({"width": 1180, "height": 820}); pg.wait_for_timeout(150)
         nav = pg.locator("#tabs").bounding_box()

@@ -3,8 +3,10 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <script>
+/* il tema scelto in Impostazioni → Aspetto vale prima che la pagina si disegni: grafite (scuro) di serie */
+try { var t0 = localStorage.getItem('cosmos-tema'); document.documentElement.setAttribute('data-theme', t0 === 'light' || t0 === 'auto' ? t0 : 'dark'); } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
 /* il guardiano: se lo script della console non parte (un errore, anche di sintassi) o resta in attesa del ponte, dopo
    12 secondi al posto di «Un attimo…» dice cosa è successo e con che cosa, da mandare in foto. Script a parte, in ES5. */
 window.__guasti = [];
@@ -26,133 +28,140 @@ setTimeout(function () {
 <!--APP-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&display=swap" media="print" onload="this.media='all'">
 <style>
-/* La console del ponte: la stessa voce di Barista Flow (porcellana e marmo chiaro, verde Alpi per azioni e struttura,
-   ottone come filo sottile, stati in bordeaux, ocra e salvia; un solo carattere, Instrument Sans). */
+/* Cosmos, la console delle app di Cosmos Technology: lo stile «Grafite» di Atlas. Fondo grafite con un alone ambra in
+   alto, superfici morbide e arrotondate, un solo carattere (Geist), l'ambra per le azioni e l'attenzione; rosso solo per
+   quello che non va, verde per quello che è in regola. Scuro di serie; chiaro, o come il dispositivo, da Impostazioni. */
 :root{
-  color-scheme:light dark;
-  --bg:#f4f1eb;--surf:#fff;--surf2:#ecece5;--surf3:#e1e1d8;
-  --edge:rgba(23,33,29,.09);--line:rgba(23,33,29,.10);--line2:rgba(23,33,29,.16);
-  --ink:#17211d;--ink2:#5c6661;--ink3:#959d98;
-  --pri:#1e3d33;--onpri:#f7f2e8;--pritint:rgba(30,61,51,.08);
-  --brass:#b38e4f;--brasst:#7c5c24;
-  --red:#a3281d;--redbg:#f7e7e3;--amb:#875600;--ambbg:#f5ecd7;--ambf:#d99c35;--good:#2b6944;--goodbg:#e2eee5;
-  --sh1:0 1px 2px rgba(20,32,27,.05);
-  --f:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+  --bg:light-dark(#f2f3f5,#0e1114);--surf:light-dark(#ffffff,#161a1f);--surf2:light-dark(#eceef1,#1c2126);--surf3:light-dark(#e1e4e8,#262c33);
+  --line:light-dark(rgba(18,22,27,.08),rgba(255,255,255,.065));--line2:light-dark(rgba(18,22,27,.15),rgba(255,255,255,.11));
+  --ink:light-dark(#12161b,#f1f3f5);--ink2:light-dark(#59636d,#8f99a4);--ink3:light-dark(#8b949d,#6c7682);
+  --acc:#ffb21e;--onacc:#17130a;--acct:light-dark(#9a6500,#ffb21e);--accs:light-dark(rgba(255,178,30,.2),rgba(255,178,30,.15));
+  --red:light-dark(#c4362b,#ff7a70);--redbg:light-dark(#fbe7e5,rgba(255,93,82,.12));--redln:light-dark(rgba(196,54,43,.3),rgba(255,93,82,.28));
+  --amb:light-dark(#8a5a00,#ffc35c);--ambbg:light-dark(#fbefd6,rgba(255,178,30,.13));
+  --good:light-dark(#1f7a4d,#59d49a);--goodbg:light-dark(#e1f3e9,rgba(89,212,154,.12));
+  --glow:light-dark(rgba(255,178,30,.13),rgba(255,178,30,.10));--sh:0 12px 32px light-dark(rgba(18,22,27,.16),rgba(0,0,0,.5));
+  --f:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0c1311;--surf:#131c19;--surf2:#1b2622;--surf3:#26332e;
-  --edge:rgba(237,233,224,.075);--line:rgba(237,233,224,.10);--line2:rgba(237,233,224,.16);
-  --ink:#ede9e0;--ink2:#a6aea9;--ink3:#737d78;
-  --pri:#d6bc86;--onpri:#12201b;--pritint:rgba(214,188,134,.13);
-  --brass:#c9a96d;--brasst:#dcc18c;
-  --red:#f29b8f;--redbg:#3a1a16;--amb:#ebc070;--ambbg:#33270f;--ambf:#d9a441;--good:#93cfa8;--goodbg:#14301f;
-  --sh1:0 1px 2px rgba(0,0,0,.3);
-}}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=auto]{color-scheme:light dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;font-synthesis:none}
+body{margin:0;min-height:100dvh;background:radial-gradient(130% 460px at 50% -90px,var(--glow),transparent 72%) no-repeat,var(--bg);color:var(--ink);font:16px/1.5 var(--f);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;padding-bottom:calc(env(safe-area-inset-bottom) + 104px)}
 body.lock{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 p{margin:0 0 10px}
-a{color:var(--brasst)}
+a{color:var(--acct)}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-.wrap{max-width:720px;margin:0 auto;padding:0 16px 24px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+::selection{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px 24px}
 
-/* testata */
-.top{display:flex;align-items:center;gap:11px;padding:calc(env(safe-area-inset-top) + 14px) 0 6px}
-.logo{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:radial-gradient(130% 120% at 28% 18%,#2f5d4e 0%,#1b382f 55%,#12271f 100%);color:#f1e8d8;flex:none;box-shadow:inset 0 0 0 1px rgba(214,188,134,.42),0 1px 2px rgba(10,22,17,.25)}
-.logo svg{width:25px;height:25px}
-.names{display:grid;flex:1;line-height:1.15}
-.names b{font-size:18px;font-weight:650;letter-spacing:-.012em}
-.names small{font-size:12.5px;color:var(--ink2);letter-spacing:.01em}
-.iconbtn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--ink2);cursor:pointer;flex:none}
-.iconbtn:hover{background:var(--surf2);color:var(--ink)}
+/* testata: il marchio di Cosmos, Aggiorna e (sul telefono) le Impostazioni */
+.top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 14px) 0 6px}
+.logo{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--surf);color:var(--acc);flex:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.logo svg{width:24px;height:24px}
+.names{display:grid;flex:1;line-height:1.2}
+.names b{font-size:17px;font-weight:600;letter-spacing:-.012em}
+.names small{font-size:12.5px;color:var(--ink2)}
+.iconbtn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surf);color:var(--ink);cursor:pointer;flex:none;box-shadow:inset 0 0 0 1px var(--line)}
+.iconbtn:hover{background:var(--surf2)}
 .iconbtn.busy svg{animation:gira .8s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 
-.hero{margin:18px 0 18px}
-.kick{margin:0 0 2px;font-size:15px;font-weight:500;color:var(--ink2)}
-.hero h1{margin:0;font-size:clamp(38px,11vw,48px);font-weight:600;line-height:1.05;letter-spacing:-.032em;font-variant-numeric:tabular-nums}
-.hero h1 span{font-size:.5em;font-weight:550;letter-spacing:-.01em;color:var(--ink2)}
-.hero .sub{margin:8px 0 0;color:var(--ink2);font-size:15.5px}
+.hero{margin:16px 0 22px}
+.kick{margin:0 0 4px;font-size:13.5px;font-weight:400;color:var(--ink2)}
+.hero h1{margin:0;font-size:clamp(38px,11.5vw,46px);font-weight:300;line-height:1.08;letter-spacing:-.03em}
+.hero h1 span{font-size:.42em;font-weight:500;letter-spacing:-.005em;color:var(--ink2);white-space:nowrap;display:inline-block}
+.hero .sub{margin:8px 0 0;color:var(--ink2);font-size:15px}
 .hero .sub b{color:var(--ink);font-weight:600}
 
-.alert{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;padding:14px 16px;border-radius:16px;background:var(--redbg);color:var(--red)}
-.alert.amb{background:var(--ambbg);color:var(--amb)}
+/* avvisi in cima: rosso quello che ferma, ambra quello da guardare */
+.alert{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;padding:14px 16px;border-radius:20px;background:var(--redbg);color:var(--red);border:1px solid var(--redln)}
+.alert.amb{background:var(--ambbg);color:var(--amb);border-color:color-mix(in srgb,var(--acc) 34%,transparent)}
 .alert svg.i{margin-top:2px}
 .alert div{flex:1}
-.alert b{display:block;font-weight:650}
+.alert b{display:block;font-weight:600}
 .alert p{margin:2px 0 0;font-size:14.5px;line-height:1.45;color:inherit;opacity:.92}
 .alert .btn{margin-top:10px}
 
-/* barra in basso */
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:720px;margin:0 auto;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);background:color-mix(in srgb,var(--surf) 92%,transparent);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-top:1px solid var(--line)}
-.tabs>button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:4px 0 2px;border:0;border-radius:12px;background:none;color:var(--ink2);font-size:11.5px;font-weight:550;letter-spacing:.01em;cursor:pointer}
-.tabs>button svg.i{width:23px;height:23px}
-.tabs>button[aria-current=page]{color:var(--pri)}
-.tabs>button[aria-current=page] svg.i{stroke-width:2}
-.tabs .n{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:18px}
-@media (min-width:760px){.tabs{border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
+/* le sezioni: sul telefono una barra sospesa in vetro; da 1000 punti una colonna a sinistra */
+.tabs{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;max-width:560px;height:64px;margin:0 auto;padding:0 6px;border-radius:32px;background:color-mix(in srgb,var(--surf) 84%,transparent);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);box-shadow:var(--sh),inset 0 0 0 1px var(--line2)}
+.tabs>button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:56px;padding:0;border:0;border-radius:26px;background:none;color:var(--ink2);font-size:11px;font-weight:500;line-height:1.1;cursor:pointer}
+.tabs>button svg.i{width:22px;height:22px}
+.tabs>button[aria-current=page]{color:var(--ink);font-weight:600}
+.tabs>button[aria-current=page] svg.i{color:var(--acct)}
+.tabs>button.side-only{display:none}
+.tabs .n{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:700;line-height:18px}
 
-/* segmenti */
-.seg{display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--surf2);box-shadow:inset 0 0 0 1px var(--edge);overflow-x:auto;scrollbar-width:none}
+/* segmenti e filtri */
+.seg{display:flex;gap:2px;padding:4px;border-radius:24px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
-.seg button{appearance:none;flex:1 1 auto;min-height:38px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink2);font-weight:550;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
-.seg button[aria-pressed=true]{background:var(--surf);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(20,32,27,.1),0 0 0 1px var(--edge)}
+.seg button{appearance:none;flex:1 1 auto;min-height:38px;padding:0 13px;border:0;border-radius:20px;background:transparent;color:var(--ink2);font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.seg button[aria-pressed=true]{background:light-dark(#12161b,var(--surf3));color:light-dark(#fff,var(--ink));font-weight:600}
 .seg button.busy{opacity:.55;cursor:progress}
 .seg.sm{display:inline-flex}
-.claude-seg{max-width:360px;margin:0 0 16px}
+.seg.sm button{flex:none;min-height:34px;padding:0 13px}
+.claude-seg{max-width:380px;margin:0 0 16px}
 .ass-stato{margin-bottom:18px}
 .ass-stato h3{margin-bottom:4px}
 .ass-stato .spieg{margin:0 0 12px}
-.seg.sm button{flex:none;min-height:34px;padding:0 13px}
 .fld .seg{margin:0}
+.sheet .seg,.card .seg{background:var(--surf2);box-shadow:none}
+.sheet .card .seg{background:var(--surf3)}
 
-h2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 12px;font-size:21px;font-weight:650;line-height:1.2;letter-spacing:-.02em}
+h2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:28px 0 12px;font-size:18px;font-weight:600;line-height:1.25;letter-spacing:-.012em}
 h2:first-child{margin-top:0}
 h3{margin:0 0 8px;font-size:15.5px;font-weight:600;line-height:1.3}
-.card{margin:0 0 14px;padding:16px;border-radius:18px;background:var(--surf);box-shadow:var(--sh1),0 0 0 1px var(--edge)}
+.card{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
 .card>:last-child{margin-bottom:0}
+.sheet .card{background:var(--surf2);box-shadow:none}
 .muted{color:var(--ink2)}
-.hint{display:block;margin:4px 0 12px;font-size:14px;line-height:1.45;color:var(--ink2)}
-.foot{margin:34px 0 0;font-size:13px;color:var(--ink3);text-align:center}
+.hint{display:block;margin:4px 0 12px;font-size:13.5px;line-height:1.45;color:var(--ink2)}
+.foot{margin:34px 0 0;font-size:12.5px;color:var(--ink3);text-align:center}
 
-/* bottoni */
-.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2);font-family:var(--f);font-weight:600;font-size:15px;line-height:1;cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform .08s,background .15s,opacity .15s}
-.btn:hover{background:var(--surf2)}
+/* pulsanti */
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 18px;border:0;border-radius:16px;background:var(--surf2);color:var(--ink);font-family:var(--f);font-weight:600;font-size:15px;line-height:1;cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform .08s,background .15s,opacity .15s}
+.btn:hover{background:var(--surf3)}
 .btn:active{transform:scale(.98)}
-.btn.pri{background:var(--pri);color:var(--onpri);box-shadow:none}
-.btn.pri:hover{background:color-mix(in srgb,var(--pri) 88%,#fff)}
-.btn.dan{background:var(--redbg);color:var(--red);box-shadow:none}
-.btn.ghost{background:transparent;box-shadow:none}
-.btn.sm{height:38px;padding:0 14px;border-radius:10px;font-size:14px}
+.btn.pri{background:var(--acc);color:var(--onacc)}
+.btn.pri:hover{background:color-mix(in srgb,var(--acc) 90%,#fff)}
+.btn.dan{background:var(--redbg);color:var(--red)}
+.btn.ghost{background:transparent}
+.btn.sm{height:40px;padding:0 14px;border-radius:12px;font-size:14px}
 .btn.w{width:100%}
-.btn.icon{width:40px;height:40px;padding:0;border-radius:50%}
+.btn.icon{width:44px;height:44px;padding:0;border-radius:50%}
 .btn[disabled]{opacity:.5;cursor:progress;transform:none}
 .btn.busy{position:relative;color:transparent!important}
 .btn.busy::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-color:var(--ink2) transparent var(--ink2) transparent;animation:gira .8s linear infinite}
-.btn.pri.busy::after{border-color:var(--onpri) transparent var(--onpri) transparent}
+.btn.pri.busy::after{border-color:var(--onacc) transparent var(--onacc) transparent}
 .btn svg.i{width:18px;height:18px}
+.card .btn:not(.pri):not(.dan){background:var(--surf2)}
+.card .btn:not(.pri):not(.dan):hover{background:var(--surf3)}
+.sheet .card .btn:not(.pri):not(.dan){background:var(--surf3)}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .acts .btn{flex:1 1 auto}
 
 /* campi */
 .fld{display:grid;gap:6px;margin:0 0 14px}
-.fld>span{font-size:13.5px;font-weight:550;color:var(--ink2)}
-input[type=text],input[type=url],input[type=password],input[type=search],input[type=email],input[type=tel],input[type=date],select,textarea{width:100%;min-height:48px;padding:10px 14px;font-size:16px;color:var(--ink);background:var(--surf);border:1px solid var(--line2);border-radius:12px;-webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s}
+.fld>span{font-size:13px;font-weight:500;color:var(--ink2)}
+input[type=text],input[type=url],input[type=password],input[type=search],input[type=email],input[type=tel],input[type=date],select,textarea{width:100%;min-height:48px;padding:10px 14px;font-size:16px;color:var(--ink);background:var(--surf2);border:1px solid transparent;border-radius:14px;-webkit-appearance:none;appearance:none;transition:border-color .15s,background .15s,box-shadow .15s}
+.card input[type=text],.card input[type=url],.card input[type=password],.card input[type=email],.card input[type=tel],.card input[type=date],.card select,.card textarea{background-color:var(--surf2)}
+.sheet .card input[type=text],.sheet .card input[type=url],.sheet .card input[type=email],.sheet .card input[type=tel],.sheet .card input[type=date],.sheet .card select,.sheet .card textarea,.modulo input[type=text],.modulo input[type=date]{background-color:var(--surf3)}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:38px}
+select option,select optgroup{background:var(--surf);color:var(--ink)}
 textarea{min-height:96px;resize:vertical;line-height:1.5}
 input::placeholder,textarea::placeholder{color:var(--ink3)}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 22%,transparent)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc);background-color:var(--surf);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+input[type=date]::-webkit-calendar-picker-indicator{filter:light-dark(none,invert(.8))}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .chk{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 8px;font-weight:500;cursor:pointer}
-.chk input{width:21px;height:21px;margin:0;accent-color:var(--pri);flex:none}
-.err{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--redbg);color:var(--red);font-weight:600;font-size:14.5px}
+.chk input{width:21px;height:21px;margin:0;accent-color:var(--acc);flex:none}
+.err{margin:0 0 14px;padding:10px 14px;border-radius:14px;background:var(--redbg);color:var(--red);font-weight:600;font-size:14.5px}
 .err:empty{display:none}
 .conta{float:right;font-size:12.5px;color:var(--ink3);font-weight:500}
 
@@ -160,54 +169,94 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brass);b
 .guida ol{list-style:none;margin:0;padding:0}
 .guida li{display:flex;align-items:center;gap:12px;padding:12px 0}
 .guida li+li{border-top:1px solid var(--line)}
-.guida .n{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;flex:none;background:var(--surf);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brass) 60%,transparent);color:var(--brasst);font-weight:650;font-size:14px}
-.guida li.ok .n{background:var(--goodbg);box-shadow:none;color:var(--good)}
+.guida .n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;flex:none;background:var(--accs);color:var(--acct);font-weight:650;font-size:14px}
+.guida li.ok .n{background:var(--goodbg);color:var(--good)}
 .guida li.ok .n svg{width:17px;height:17px}
 .guida .m{flex:1;display:grid}
 .guida .m b{font-weight:600;line-height:1.3}
 .guida .m small{font-size:13.5px;color:var(--ink2);line-height:1.4}
 .guida li.ok .m b{color:var(--ink2)}
 
-/* elenchi */
-.list{background:var(--surf);border-radius:18px;box-shadow:var(--sh1),0 0 0 1px var(--edge);overflow:hidden}
-.row{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:12px 16px;border:0;background:transparent;text-align:left;color:var(--ink);cursor:pointer;-webkit-appearance:none;appearance:none}
-.row.ro{cursor:default}
-button.row:hover{background:color-mix(in srgb,var(--surf2) 60%,transparent)}
-.row+.row::before{content:"";position:absolute;top:0;right:0;left:16px;border-top:1px solid var(--line)}
+/* elenchi: sulle pagine righe libere con un filo fra l'una e l'altra; nei fogli dentro un riquadro */
+.list{margin:0 -10px}
+.row{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px;border:0;border-radius:16px;background:transparent;text-align:left;color:var(--ink);cursor:pointer;-webkit-appearance:none;appearance:none;font-family:var(--f)}
+.row.ro,.row[disabled]{cursor:default}
+button.row:hover:not([disabled]){background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.row+.row::before{content:"";position:absolute;top:0;right:10px;left:10px;border-top:1px solid var(--line)}
+.sheet .list,.card .list{margin:0;border-radius:20px;background:var(--surf2);overflow:hidden}
+.sheet .card .list{background:var(--surf3)}
+.sheet .list .row,.card .list .row{padding:10px 16px;border-radius:0}
+.sheet .list .row+.row::before,.card .list .row+.row::before{left:16px;right:0}
 .row .m{flex:1;display:grid;gap:2px}
-.row .m b{font-weight:550;font-size:16px;line-height:1.3}
-.row .m>span{font-size:14px;color:var(--ink2);line-height:1.4;font-variant-numeric:tabular-nums}
-.row .m small{font-size:13px;color:var(--ink3);line-height:1.35;overflow-wrap:anywhere}
-.row .m>.tit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink);font-size:16px}
+.row .m b{font-weight:550;font-size:15.5px;line-height:1.3}
+.row .m>span{font-size:13.5px;color:var(--ink2);line-height:1.4}
+.row .m small{font-size:12.5px;color:var(--ink3);line-height:1.35;overflow-wrap:anywhere}
+.row .m>.tit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--ink);font-size:15.5px}
 .row .s{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
-.row .s .t{font-size:13px;color:var(--ink2);white-space:nowrap}
-.row .s b{font-variant-numeric:tabular-nums;font-weight:650}
-.row .chev{color:var(--ink3)}
-.empty{padding:26px 20px;border-radius:18px;background:var(--surf);box-shadow:0 0 0 1px var(--edge);color:var(--ink2);text-align:center;font-size:15px}
+.row .s .t{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.row .s b{font-weight:600}
+.row .s small{font-size:12.5px;color:var(--ink2)}
+.row .chev{width:18px;height:18px;color:var(--ink3)}
+.empty{margin:0;padding:24px 20px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);text-align:center;font-size:15px}
+.sheet .empty{background:var(--surf2);box-shadow:none}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
 .hd h2{margin:0}
 .filtri{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-.fch{appearance:none;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--surf2);color:var(--ink2);font:600 13.5px var(--f);cursor:pointer}
-.fch[aria-pressed=true]{background:var(--pri);color:var(--onpri)}
+.fch{appearance:none;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);font:500 13.5px var(--f);cursor:pointer}
+.fch[aria-pressed=true]{background:light-dark(#12161b,var(--surf3));color:light-dark(#fff,var(--ink));box-shadow:none;font-weight:600}
+.fch svg{width:15px;height:15px;vertical-align:-3px;margin-right:4px}
 .srch{margin:0 0 12px}
+.srch input{background:var(--surf);border-color:var(--line);border-radius:16px}
 
-.meter{display:block;height:6px;margin:6px 0 2px;border-radius:99px;background:var(--surf2);overflow:hidden}
-.meter i{display:block;height:100%;border-radius:99px;background:var(--pri);min-width:3px}
-.meter.amb i{background:var(--ambf)}
+.meter{display:block;height:6px;margin:6px 0 2px;border-radius:99px;background:var(--surf3);overflow:hidden}
+.meter i{display:block;height:100%;border-radius:99px;background:var(--ink2);min-width:3px}
+.meter.amb i{background:var(--acc)}
 .meter.red i{background:var(--red)}
 .meter.big{height:9px;margin:10px 0 8px}
 
-.chip{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:650;line-height:1.25;background:var(--surf2);color:var(--ink2);white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:5px;min-height:22px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.25;background:var(--surf2);color:var(--ink2);white-space:nowrap}
+.sheet .list .chip{background:var(--surf3)}
 .chip.red{background:var(--redbg);color:var(--red)}
 .chip.amb{background:var(--ambbg);color:var(--amb)}
 .chip.okk{background:var(--goodbg);color:var(--good)}
 
+/* l'app di un cliente: il marchio piccolo e il nome */
+.app-tag{display:inline-flex;align-items:center;gap:5px;color:var(--ink2);white-space:nowrap}
+.app-tag svg{width:14px;height:14px;color:var(--acct);flex:none}
+.appi{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--surf2);color:var(--acc);flex:none;box-shadow:inset 0 0 0 1px var(--line)}
+.appi svg{width:26px;height:26px}
+.appi.grande{width:60px;height:60px;border-radius:19px}
+.appi.grande svg{width:34px;height:34px}
+.sh-app{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13.5px;color:var(--ink2)}
+.sh-app svg{width:16px;height:16px;color:var(--acct)}
+.sh-app b{font-family:var(--mono);font-weight:600;color:var(--ink);letter-spacing:.02em}
+
+/* casa delle app: il canone del mese, gli incassi in barre, quello da seguire e le app */
+.le-app-hd{margin-top:22px}
+@container (min-width:760px){.casa .le-app-hd{margin-top:26px}.casa>.col>.hd:first-child{margin-top:26px}}
+.mesi12{display:flex;align-items:flex-end;gap:5px;height:64px;margin:16px 0 6px}
+.mesi12 i{flex:1;min-height:3px;border-radius:4px 4px 2px 2px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
+.mesi12 i.ora{background:var(--acc)}
+.mesi12-x{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2)}
+.mesi12-x b{color:var(--ink);font-weight:600}
+.alb{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:12px 14px;border:1px solid var(--redln);border-radius:20px;background:var(--redbg);color:var(--ink);text-align:left;font-family:var(--f);cursor:pointer}
+.alb .ai{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.alb .m{flex:1;display:grid;gap:2px}
+.alb b{font-size:15.5px;font-weight:600}
+.alb .m>span{font-size:13px;line-height:1.35;color:light-dark(#8c3a33,#d9b3b0);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.alb.ok{border-color:transparent;background:var(--goodbg);cursor:default}
+.alb.ok .ai{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.alb.ok .m>span{color:var(--good)}
+.app-row .m b{font-size:16.5px;font-weight:600}
+.row .m .rosso{color:var(--red);font-weight:600}
+.app-row .s b{font-size:16px}
+
 /* stato dell'abbonamento */
-.stato{padding:16px;border-radius:18px;margin:0 0 14px;background:var(--surf);box-shadow:var(--sh1),0 0 0 1px var(--edge)}
-.stato.okk{background:var(--goodbg);box-shadow:none;color:var(--good)}
-.stato.amb{background:var(--ambbg);box-shadow:none;color:var(--amb)}
-.stato.red{background:var(--redbg);box-shadow:none;color:var(--red)}
-.stato b.t{display:block;font-size:19px;font-weight:650;letter-spacing:-.015em;margin:0 0 4px}
+.stato{padding:16px 18px;border-radius:22px;margin:0 0 14px;background:var(--surf2)}
+.stato.okk{background:var(--goodbg);color:var(--good)}
+.stato.amb{background:var(--ambbg);color:var(--amb)}
+.stato.red{background:var(--redbg);color:var(--red);box-shadow:inset 0 0 0 1px var(--redln)}
+.stato b.t{display:block;font-size:22px;font-weight:600;letter-spacing:-.015em;margin:0 0 4px}
 .stato p{margin:0 0 4px;font-size:14.5px;line-height:1.45;color:inherit}
 .stato .btn{margin-top:12px}
 .stato .piano{color:var(--ink2)}
@@ -215,78 +264,80 @@ button.row:hover{background:color-mix(in srgb,var(--surf2) 60%,transparent)}
 .spieg{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--ink2)}
 
 /* scheda del cliente */
-.conn{background:var(--pritint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pri) 22%,transparent)}
+.conn{background:color-mix(in srgb,var(--acc) 7%,var(--surf2))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 22%,transparent)!important}
 .kv{display:grid;gap:2px;margin:0 0 12px}
-.kv>span{font-size:13px;font-weight:550;color:var(--ink2)}
+.kv>span{font-size:13px;font-weight:500;color:var(--ink2)}
 .kv .val{display:flex;align-items:center;gap:6px}
 .kv .val>*:first-child{flex:1}
 .code{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:.04em;user-select:all;-webkit-user-select:all}
-.url{font-family:var(--mono);font-size:13.5px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
-.kv .btn.icon{background:var(--surf)}
-.ok-banner{display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--goodbg);color:var(--good);font-weight:600}
+.url{font-family:var(--mono);font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.kv .btn.icon{background:var(--surf3)}
+.ok-banner{display:flex;gap:10px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:16px;background:var(--goodbg);color:var(--good);font-weight:600}
 .nums{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14.5px;color:var(--ink2)}
-.nums b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
-.conf{margin:12px 0 0;padding:14px;border-radius:14px;background:var(--surf2)}
+.nums b{color:var(--ink);font-weight:600}
+.conf{margin:12px 0 0;padding:14px;border-radius:16px;background:var(--surf3)}
 .conf p{font-size:14.5px;line-height:1.45}
-.modulo{margin:0 0 14px;padding:16px;border-radius:18px;background:var(--surf);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pri) 35%,transparent)}
+.modulo{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--surf2);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
 .contatti{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.dalbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-6px 0 12px;padding:8px 10px;border-radius:10px;background:var(--surf2);font-size:14px;line-height:1.4}
+.dalbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-6px 0 12px;padding:8px 10px;border-radius:12px;background:var(--ambbg);color:var(--ink);font-size:14px;line-height:1.4}
 .dalbar .acts{display:flex;gap:6px;margin:0}
 
 /* soldi */
 .cifre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
-.cifra{padding:14px 16px;border-radius:16px;background:var(--surf);box-shadow:var(--sh1),0 0 0 1px var(--edge)}
-.cifra span{display:block;font-size:13px;font-weight:550;color:var(--ink2)}
-.cifra b{display:block;margin-top:2px;font-size:22px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cifra{padding:14px 16px;border-radius:20px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.sheet .cifra{background:var(--surf2);box-shadow:none}
+.cifra span{display:block;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.cifra b{display:block;margin-top:2px;font-size:24px;font-weight:400;letter-spacing:-.02em}
 .cifra small{display:block;font-size:12.5px;color:var(--ink3)}
-.barra{display:block;height:6px;margin-top:6px;border-radius:99px;background:var(--surf2);overflow:hidden}
-.barra i{display:block;height:100%;background:var(--brass);border-radius:99px}
+.barra{display:block;height:6px;margin-top:6px;border-radius:99px;background:var(--surf3);overflow:hidden}
+.barra i{display:block;height:100%;background:var(--acc);border-radius:99px}
 
-/* foglio in basso */
+/* fogli che salgono dal basso */
 #sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
-.scrim{position:absolute;inset:0;background:rgba(12,24,19,.42);animation:fade .2s ease-out}
-.sheet{position:relative;width:100%;max-width:620px;max-height:calc(100dvh - 12px);display:flex;flex-direction:column;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.18);animation:su .28s cubic-bezier(.2,.85,.25,1)}
-.sh-head{display:flex;align-items:center;gap:10px;padding:14px 12px 10px 20px}
-.sh-head h2{flex:1;margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-.sh-head .btn.icon{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line2)}
+.scrim{position:absolute;inset:0;background:light-dark(rgba(14,16,18,.42),rgba(0,0,0,.66));animation:fade .2s ease-out}
+.sheet{position:relative;width:100%;max-width:620px;max-height:calc(100dvh - 12px);display:flex;flex-direction:column;background:var(--surf);border-radius:28px 28px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.25),inset 0 1px 0 var(--line2);animation:su .28s cubic-bezier(.2,.85,.25,1)}
+.sh-head{display:flex;align-items:center;gap:10px;padding:16px 14px 10px 20px}
+.sh-head h2{flex:1;margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.sh-head .btn.icon{background:var(--surf2)}
 .sh-tabs{padding:0 16px 10px}
 .sh-body{flex:1;overflow:auto;padding:4px 16px 24px;overscroll-behavior:contain}
 .sh-foot{display:flex;gap:10px;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid var(--line)}
-.sh-foot .btn{flex:1 1 0}
+.sh-foot .btn{flex:1 1 0;height:52px;border-radius:18px}
 @keyframes fade{from{opacity:0}}
 @keyframes su{from{transform:translateY(40px);opacity:.4}}
-@media (min-width:700px){#sheet{align-items:center}.sheet{border-radius:24px;max-height:min(88dvh,900px)}}
+@media (min-width:700px){#sheet{align-items:center}.sheet{border-radius:28px;max-height:min(88dvh,900px)}}
 #sheet.fermo .scrim,#sheet.fermo .sheet{animation:none}   /* già aperto: cambia solo il contenuto */
 @media (prefers-reduced-motion:reduce){.scrim,.sheet{animation:none}}
 
-#toast{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:70;display:grid;justify-items:center;gap:8px;padding:0 16px;pointer-events:none}
-.toast{max-width:560px;padding:12px 16px;border-radius:14px;background:#17211d;color:#f1efe8;font-size:14.5px;font-weight:550;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:su .25s ease-out}
-.toast.ko{background:#7d1f16}
+#toast{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:70;display:grid;justify-items:center;gap:8px;padding:0 16px;pointer-events:none}
+.toast{max-width:560px;padding:12px 16px;border-radius:16px;background:light-dark(#12161b,#f1f3f5);color:light-dark(#f1f3f5,#12161b);font-size:14.5px;font-weight:550;line-height:1.4;box-shadow:var(--sh);animation:su .25s ease-out}
+.toast.ko{background:#d8443a;color:#fff}
 body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 .blocco{margin:60px auto;max-width:440px;text-align:center}
-.blocco h1{font-size:26px;letter-spacing:-.02em;margin:0 0 10px}
+.blocco h1{font-size:26px;font-weight:600;letter-spacing:-.02em;margin:0 0 10px}
 .load{margin:60px 0;text-align:center;color:var(--ink2)}
 .passi{margin:0 0 16px;padding-left:22px;line-height:1.5;color:var(--ink2);font-size:15px}
 .passi li{margin:0 0 6px}
-.passi b{color:var(--ink);font-weight:650}
-.codice-grande{margin:18px 0 6px;text-align:center;font-family:var(--mono);font-size:46px;font-weight:600;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:var(--ink);user-select:all;-webkit-user-select:all}
+.passi b{color:var(--ink);font-weight:600}
+.codice-grande{margin:18px 0 6px;text-align:center;font-family:var(--mono);font-size:46px;font-weight:600;letter-spacing:.08em;color:var(--ink);user-select:all;-webkit-user-select:all}
 .codice-grande span{display:inline-block;width:.4em}
-.codice-in{font-family:var(--mono);font-size:22px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.codice-in{font-family:var(--mono);font-size:22px;letter-spacing:.12em}
 .row.disp{cursor:default}
-.lnk{border:0;padding:0;background:none;color:var(--pri);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
-.btn.grande{height:56px;font-size:16.5px;border-radius:14px}
+.lnk{border:0;padding:0;background:none;color:var(--acct);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.lnk:hover{text-decoration:underline;text-underline-offset:3px}
+.btn.grande{height:56px;font-size:16.5px;border-radius:18px}
 .btn.grande svg.i{width:22px;height:22px}
-.oppure{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--ink3);font-size:13px;font-weight:550}
+.oppure{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:var(--ink3);font-size:13px;font-weight:500}
 .oppure::before,.oppure::after{content:"";flex:1;border-top:1px solid var(--line)}
 .qr-box{display:grid;justify-items:center;gap:10px;margin:2px 0 4px}
-.qr{width:min(300px,76vw);padding:10px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--edge),var(--sh1)}
+.qr{width:min(300px,76vw);padding:10px;border-radius:18px;background:#fff;box-shadow:var(--sh)}
 .qr svg{display:block;width:100%;height:auto}
 .qr-testo{margin:0;max-width:340px;text-align:center;font-size:14.5px;color:var(--ink2)}
 .qr-testo b{color:var(--ink)}
 .codice-grande.medio{margin:6px 0 2px;font-size:32px}
 /* il cliente scelto nell'elenco, mentre la sua scheda è aperta accanto */
-.row.sel{background:var(--pritint)}
-.row.sel .chev{color:var(--pri)}
+.row.sel{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+.row.sel .chev{color:var(--acct)}
 /* colonne affiancate quando c'è posto: sul telefono una sotto l'altra */
 #app{container-type:inline-size}
 .colonne>.col+.col{margin-top:28px}
@@ -294,34 +345,34 @@ body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 @container (min-width:760px){
   .cifre{grid-template-columns:repeat(4,minmax(0,1fr))}
   .list.clienti .row .m{grid-template-columns:minmax(0,1.45fr) minmax(0,1.15fr) minmax(0,.9fr);align-items:center;column-gap:24px}
-  .colonne{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
+  .colonne{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px;align-items:start}
   .colonne.largo{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
   .colonne.uno{display:block}
   .colonne>.col+.col{margin-top:0}
   .colonne>.col>h2:first-child,.colonne>.col>.hd:first-child{margin-top:0}
-  .colonne>.col>h2:first-child{min-height:38px}   /* alla stessa altezza della testata con il pulsante, nell'altra colonna */
+  .colonne>.col>h2:first-child{min-height:40px}   /* alla stessa altezza della testata con il pulsante, nell'altra colonna */
   .griglia-imp{columns:2;column-gap:16px}
   .griglia-imp>.card{break-inside:avoid}
 }
 /* schermi grandi (iPad in orizzontale, computer): le sezioni a sinistra, la pagina larga */
 @media (min-width:1000px){
-  :root{--nav:244px}
+  :root{--nav:256px}
   body.con-nav{padding-bottom:0}
   body.con-nav .top,body.con-nav .foot{display:none}
   body.con-nav .wrap{max-width:none;margin:0 0 0 var(--nav);padding:30px 44px 48px}
   body.con-nav #app{max-width:1160px;margin:0 auto}
   body.con-nav .hero{margin-top:6px}
   body.con-nav #toast{left:var(--nav);bottom:28px}
-  .tabs{top:0;right:auto;bottom:0;width:var(--nav);max-width:none;margin:0;display:flex;flex-direction:column;gap:2px;padding:calc(env(safe-area-inset-top) + 22px) 14px 16px;border:0;border-right:1px solid var(--line);border-radius:0;background:var(--surf);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .tabs{top:0;left:0;right:auto;bottom:0;width:var(--nav);max-width:none;height:auto;margin:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:calc(env(safe-area-inset-top) + 22px) 14px 16px;border-radius:0;background:color-mix(in srgb,var(--surf) 55%,var(--bg));box-shadow:inset -1px 0 0 var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
   .tabs .nav-top{display:flex;align-items:center;gap:11px;margin:0 6px 24px}
-  .tabs>button{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 12px;font-size:15px;letter-spacing:0}
+  .tabs>button,.tabs>button.side-only{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;height:46px;padding:0 12px;border-radius:14px;font-size:15px;font-weight:500}
   .tabs>button svg.i{width:21px;height:21px}
   .tabs>button:hover{background:var(--surf2);color:var(--ink)}
-  .tabs>button[aria-current=page]{background:var(--pritint);color:var(--pri);font-weight:650}
+  .tabs>button[aria-current=page]{background:var(--surf2)}
   .tabs .n{position:static;margin-left:auto}
   .tabs .nav-piede{display:grid;gap:2px;margin-top:auto;padding:14px 6px 0;border-top:1px solid var(--line)}
-  .tabs .nav-piede small{font-size:12.5px;line-height:1.45;color:var(--ink3);overflow-wrap:anywhere}
-  .tabs .nav-piede .btn{justify-content:flex-start;gap:10px;height:40px;margin:0 0 6px;padding:0 10px;background:transparent;box-shadow:none;color:var(--ink2);font-weight:550}
+  .tabs .nav-piede small{font-size:12px;line-height:1.45;color:var(--ink3);overflow-wrap:anywhere}
+  .tabs .nav-piede .btn{justify-content:flex-start;gap:10px;height:40px;margin:0 0 6px;padding:0 10px;background:transparent;color:var(--ink2);font-weight:500}
   .tabs .nav-piede .btn:hover{background:var(--surf2);color:var(--ink)}
 }
 /* e con ancora più posto: la scheda del cliente resta aperta accanto all'elenco, che si può ancora usare */
@@ -332,40 +383,26 @@ body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
   body.lock.dock{overflow:auto}
   #sheet.dock{left:auto;width:var(--dock);align-items:stretch}
   #sheet.dock .scrim{display:none}
-  #sheet.dock .sheet{max-width:none;max-height:none;height:100%;border-radius:0;box-shadow:none;border-left:1px solid var(--line);animation:da-destra .22s cubic-bezier(.2,.85,.25,1)}
+  #sheet.dock .sheet{max-width:none;max-height:none;height:100%;border-radius:0;box-shadow:inset 1px 0 0 var(--line);animation:da-destra .22s cubic-bezier(.2,.85,.25,1)}
   #sheet.dock .sh-head{padding-top:calc(env(safe-area-inset-top) + 18px)}
 }
 @keyframes da-destra{from{transform:translateX(28px);opacity:.4}}
 @media (prefers-reduced-motion:reduce){#sheet.dock .sheet{animation:none}}
 #scanner{position:fixed;inset:0;z-index:80;background:#000;color:#fff}
 #scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.sc-mirino{position:absolute;left:50%;top:44%;width:min(68vw,68vh,340px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);outline:3px solid rgba(255,255,255,.9);outline-offset:-3px}
+.sc-mirino{position:absolute;left:50%;top:44%;width:min(68vw,68vh,340px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:22px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);outline:3px solid rgba(255,178,30,.95);outline-offset:-3px}
 .sc-sotto{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:12px;padding:16px 20px calc(env(safe-area-inset-bottom) + 22px);text-align:center}
 .sc-sotto p{margin:0;max-width:360px;font-size:15.5px;font-weight:550;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sc-sotto .btn{min-width:160px;background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-/* ===== RINFRESCATA: senza bordi, più leggera (la stessa di Barista Flow) =====
-   Le superfici si distinguono per il colore e un'ombra appena accennata, non per il filo intorno; pulsanti e campi
-   secondari sono riempiti con una velatura invece che contornati; righe un po' più basse */
-:root{--bg:#f4f1eb;--surf2:#edeae2;--surf3:#e3dfd5;--edge:transparent;--line:rgba(23,33,29,.06);--velo:rgba(40,45,30,.06);--velo2:rgba(40,45,30,.10);
-  --sh1:0 1px 2px rgba(60,50,30,.05),0 6px 18px rgba(60,50,30,.04)}
-@media (prefers-color-scheme:dark){:root{--bg:#0c1311;--surf2:#1b2622;--surf3:#26332e;--edge:transparent;--line:rgba(237,233,224,.07);--velo:rgba(237,233,224,.08);--velo2:rgba(237,233,224,.13);
-  --sh1:0 1px 2px rgba(0,0,0,.3)}}
-.btn{background:var(--velo);box-shadow:none}
-.sh-head .btn.icon{background:var(--velo);box-shadow:none}
-input[type=text],input[type=url],input[type=password],input[type=search],input[type=email],input[type=tel],input[type=date],select,textarea{background-color:var(--velo);border-color:transparent}
-input:focus,select:focus,textarea:focus{background-color:var(--surf)}
-.srch input{background-color:var(--surf)}
-.seg,.conn{box-shadow:none}
-.empty{box-shadow:var(--sh1)}
-.row{min-height:58px;padding:10px 16px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0"/><path d="M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75" stroke="#d4b47c"/></svg></span>
-    <span class="names"><b>Barista Flow</b><small>Console del servizio</small></span>
+    <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/></svg></span>
+    <span class="names"><b>Cosmos</b><small>Cosmos Technology</small></span>
     <button type="button" class="iconbtn" data-act="aggiorna" aria-label="Aggiorna" title="Aggiorna"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button type="button" class="iconbtn" data-act="tab" data-v="impostazioni" aria-label="Impostazioni" title="Impostazioni"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   </header>
   <main id="app"><p class="load">Un attimo…</p></main>
 </div>
@@ -383,15 +420,15 @@ window.__parte = 1;   // per il guardiano: lo script è partito
 let ST = /*STATO*/null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte
 const ULTIMO = /*ULTIMO*/0;   // l'ultima versione del ponte pubblicata con questa console
 const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)
-const UI = {tab: 'clienti', filtro: 'tutti', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};
+const UI = {tab: 'app', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};
 
 /* ---------- aiuti ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const nf = (a, b) => new Intl.NumberFormat('it-IT', {minimumFractionDigits: a, maximumFractionDigits: b});
+const nf = (a, b, g = true) => new Intl.NumberFormat('it-IT', {minimumFractionDigits: a, maximumFractionDigits: b, useGrouping: g});   // 2.496 €: il punto delle migliaia anche con quattro cifre
 const num = v => nf(0, 0).format(+v || 0);
 const euro = v => { v = +v || 0; return (Number.isInteger(Math.round(v * 100) / 100) ? nf(0, 0).format(v) : nf(2, 2).format(v)) + ' €'; };
-const euro2 = v => nf(2, 2).format(+v || 0);   // nei campi: 39,90
+const euro2 = v => nf(2, 2, false).format(+v || 0);   // nei campi: 39,90, e 12000,00 senza punti, che il ponte non leggerebbe
 const dollari = v => { v = +v || 0; return (v === 0 ? '0' : v < 0.01 ? nf(2, 4).format(v) : nf(2, 2).format(v)) + ' $'; };
 const prezzo = v => nf(2, 4).format(+v || 0);
 const stessoGiorno = (a, b) => a.toDateString() === b.toDateString();
@@ -438,11 +475,47 @@ const I = {
   incassi: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15 8.6a4 4 0 1 0 0 6.8M7.5 11h6M7.5 13.2h6"/></svg>',
   letture: '<svg class="i" viewBox="0 0 24 24"><path d="M10 5.5c.8 4.8 2.7 6.7 7.5 7.5-4.8.8-6.7 2.7-7.5 7.5-.8-4.8-2.7-6.7-7.5-7.5 4.8-.8 6.7-2.7 7.5-7.5zM18 3c.3 1.9 1.1 2.7 3 3-1.9.3-2.7 1.1-3 3-.3-1.9-1.1-2.7-3-3 1.9-.3 2.7-1.1 3-3z"/></svg>',   // la sezione Claude: le scintille dell'IA (letture, assistente, fatture)
   avvisi: '<svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10H4zM16.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
-  impostazioni: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>'
+  impostazioni: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  app: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><circle cx="16.5" cy="16.5" r="3.5"/></svg>',
+  apri: '<svg class="i" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg>'
 };
+/* le app della linea Cosmos: il ponte conosce le chiavi (colonna «App» del foglio «Bar»), qui il marchio, dove si apre e
+   come si chiamano i suoi clienti. Un'app nuova si aggiunge qui e in PRODOTTI del ponte. */
+const MARCHIO = {
+  baristaflow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75"/></svg>',
+  atlas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.2" r="3.2"/><path d="M4.5 20.5 12 10l7.5 10.5M8 15.6h8"/></svg>',
+  altra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/></svg>'
+};
+const APPS = {
+  baristaflow: {nome: 'Barista Flow', sito: 'https://blfrlrnz.github.io/BaristaFlow/', cosa: 'Il gestionale del bar: magazzino, produzione, lotti, HACCP',
+    uno: 'bar', al: 'al bar', di: 'del bar', dal: 'dal bar', tutti: 'Tutti i bar', nomeCampo: 'Nome del bar', esempio: 'Es. Bar Centrale', codice: 'Codice del bar',
+    dove: 'Impostazioni → Servizio e collegamenti → Attiva il servizio', limitato: 'niente lettura con Claude né fatture dalla posta'},
+  atlas: {nome: 'Atlas', sito: '', cosa: 'Il magazzino materiali dell’impresa edile: magazzino, officine e cantieri',
+    uno: 'impresa', al: 'all’impresa', di: 'dell’impresa', dal: 'dall’impresa', tutti: 'Tutte le imprese', nomeCampo: 'Nome dell’impresa', esempio: 'Es. Edilizia Rossi', codice: 'Codice dell’impresa',
+    dove: 'Impostazioni → Servizio → Attiva il servizio', limitato: 'l’app funziona, con l’avviso rosso in Oggi'}
+};
+const chiaviApp = () => Object.keys(ST && ST.prodotti ? ST.prodotti : {baristaflow: 1});   // le app che il ponte conosce: uno di prima della 17 solo Barista Flow
+function appDi(k) {
+  const a = APPS[k], n = (ST && ST.prodotti && ST.prodotti[k] && ST.prodotti[k].nome) || (a && a.nome) || 'App';
+  return Object.assign({uno: 'cliente', al: 'al cliente', di: 'del cliente', dal: 'dal cliente', tutti: 'Tutti i clienti', nomeCampo: 'Nome del cliente', esempio: '', codice: 'Codice del cliente',
+    dove: 'Impostazioni → Attiva il servizio', limitato: 'l’app funziona, con l’avviso rosso', sito: '', cosa: ''}, a || {}, {k, nome: n, marchio: MARCHIO[k] || MARCHIO.altra});
+}
+const appB = b => appDi(b.prodotto || 'baristaflow');
+const diApp = (b, k) => (b.prodotto || 'baristaflow') === k;
+const appConClienti = () => [...new Set(ST.bar.map(b => b.prodotto || 'baristaflow'))];
+const piuApp = () => appConClienti().length > 1;
+const tagApp = b => { const A = appB(b); return `<span class="app-tag">${A.marchio}${esc(A.nome)}</span>`; };
+/* l'aspetto: grafite (scuro) di serie, chiaro o come il dispositivo; resta su questo dispositivo */
+const TEMI = {dark: 'Grafite', light: 'Chiaro', auto: 'Come il dispositivo'};
+const temaScelto = () => { try { const t = localStorage.getItem('cosmos-tema'); return t === 'light' || t === 'auto' ? t : 'dark'; } catch (e) { return 'dark'; } };
+function applicaTema(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  const scuro = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = scuro ? '#0e1114' : '#f2f3f5'; });
+}
 
 /* ---------- il ponte ----------
-   Su Google la pagina chiama lo script con google.script.run. Come app (Barista Flow Admin, su GitHub Pages) manda le
+   Su Google la pagina chiama lo script con google.script.run. Come app (Cosmos, su GitHub Pages) manda le
    stesse azioni all'app web del ponte con la chiave di questo dispositivo, avuta una volta con il codice di 6 cifre. */
 const GOOGLE = /*GOOGLE*/false || !!(window.google && google.script && google.script.run), APP = !GOOGLE;   // su Google il ponte scrive true
 const COLL = 'bf-admin';   // il collegamento di questo dispositivo: indirizzo del ponte, id e chiave
@@ -641,8 +714,11 @@ function bloccato(m) {
 
 /* ---------- lo stato di un abbonamento, come lo legge il gestore ---------- */
 function abb(b) {
-  const a = b.abb, cop = a.coperto, entro = a.entro, pr = a.prossimo;
-  const poi = pr && pr.fase === 'limitato' ? `Dal ${data(pr.data)} si limita da solo: niente lettura con Claude.` : pr && pr.fase === 'sospeso' ? `Dal ${data(pr.data)} va in sola lettura.` : '';
+  const a = b.abb, cop = a.coperto, entro = a.entro, pr = a.prossimo, A = appB(b), bf = A.k === 'baristaflow';
+  // nelle altre app limitato è solo l'avviso rosso: conta di più il giorno della sola lettura
+  const sola = !bf && a.modo === 'automatico' && entro && ST.imp.sospendiDopo > 0 ? piuGiorni(entro, ST.imp.sospendiDopo + 1) : '';
+  const poi = pr && pr.fase === 'limitato' ? (bf ? `Dal ${data(pr.data)} si limita da solo: niente lettura con Claude.` : `Dal ${data(pr.data)} l’avviso in ${A.nome} diventa rosso${sola ? `, dal ${data(sola)} va in sola lettura` : ''}.`)
+    : pr && pr.fase === 'sospeso' ? `Dal ${data(pr.data)} va in sola lettura.` : '';
   let r;
   if (a.fase === 'libero') r = {cls: '', chip: 'Senza abbonamento', t: 'Senza abbonamento', righe: ['Il servizio è sempre attivo.'], seguire: false};
   else if (a.fase === 'regola') r = {cls: 'okk', chip: 'In regola', t: 'In regola', righe: [cop ? `Coperto fino al ${dataLunga(cop)}.` : 'Ancora nessuna scadenza.'], seguire: false};
@@ -651,34 +727,34 @@ function abb(b) {
     : {cls: 'amb', chip: a.giorni === 0 ? 'Da pagare oggi' : 'In scadenza', t: a.giorni === 0 ? 'Rinnovo da pagare oggi' : `Scade il ${dataLunga(cop)}`,
       righe: [a.giorni === 0 ? `Coperto fino a ieri, ${dataLunga(cop)}.` : `Il rinnovo va pagato entro il ${dataLunga(entro)}.`], seguire: true};
   else if (a.fase === 'ritardo') r = {cls: 'amb', chip: `In ritardo · ${a.giorni} gg`, t: `In ritardo di ${a.giorni} ${a.giorni === 1 ? 'giorno' : 'giorni'}`, righe: [`${a.primo ? 'Il primo canone' : 'Il rinnovo'} andava pagato entro il ${dataLunga(entro)}.`, poi], seguire: true};
-  else if (a.fase === 'limitato') r = {cls: 'red', chip: 'Limitato', t: 'Limitato', righe: [`In ritardo di ${a.giorni} giorni: niente lettura con Claude né fatture dalla posta.`, poi], seguire: true};
-  else r = {cls: 'red', chip: 'Sospeso', t: 'Sospeso', righe: [`In ritardo di ${a.giorni} giorni: l’app del bar è in sola lettura.`], seguire: true};
+  else if (a.fase === 'limitato') r = {cls: 'red', chip: 'Limitato', t: 'Limitato', righe: [`In ritardo di ${a.giorni} giorni: ${A.limitato}.`, poi], seguire: true};
+  else r = {cls: 'red', chip: 'Sospeso', t: 'Sospeso', righe: [`In ritardo di ${a.giorni} giorni: l’app ${A.di} è in sola lettura.`], seguire: true};
   if (a.modo === 'attivo') { r.chip = 'Attivo a mano'; r.cls = 'okk'; r.righe = r.righe.filter(x => !/^Dal /.test(x)).concat('Attivo a mano: l’abbonamento non lo ferma.'); }
-  if (a.modo === 'limitato') { r = {cls: 'red', chip: 'Limitato a mano', t: 'Limitato a mano', righe: ['Niente lettura con Claude né fatture dalla posta, finché non lo cambi.'], seguire: true}; }
-  if (a.modo === 'sospeso') { r = {cls: 'red', chip: 'Sospeso a mano', t: 'Sospeso a mano', righe: ['L’app del bar è in sola lettura, finché non lo cambi.'], seguire: true}; }
+  if (a.modo === 'limitato') { r = {cls: 'red', chip: 'Limitato a mano', t: 'Limitato a mano', righe: [`${A.limitato.charAt(0).toUpperCase() + A.limitato.slice(1)}, finché non lo cambi.`], seguire: true}; }
+  if (a.modo === 'sospeso') { r = {cls: 'red', chip: 'Sospeso a mano', t: 'Sospeso a mano', righe: [`L’app ${A.di} è in sola lettura, finché non lo cambi.`], seguire: true}; }
   r.righe = r.righe.filter(Boolean);
   return r;
 }
-const pianoTesto = b => (b.piano ? `${PIANI[b.piano][0]} · ${euro(b.canone)}` : 'Senza abbonamento') + (b.assistente ? ' · con assistente' : '');
+const pianoTesto = b => (b.piano ? `${PIANI[b.piano][0]} · ${euro(b.canone)}` : 'Senza abbonamento') + (b.assistente && diApp(b, 'baristaflow') ? ' · con assistente' : '');
 const daSeguire = () => ST.bar.filter(b => abb(b).seguire);
 
 /* ---------- la pagina ---------- */
-const SEZIONI = [['clienti', 'Clienti'], ['incassi', 'Incassi'], ['letture', 'Claude'], ['avvisi', 'Avvisi'], ['impostazioni', 'Impostazioni']];
+const SEZIONI = [['app', 'App'], ['clienti', 'Clienti'], ['incassi', 'Incassi'], ['letture', 'Claude'], ['avvisi', 'Avvisi'], ['impostazioni', 'Impostazioni']];
 function render() {
   const app = $('#app');
   if (!ST) { app.innerHTML = '<p class="load">Un attimo…</p>'; return; }
-  const V = {clienti: vistaClienti, incassi: vistaIncassi, letture: vistaClaude, avvisi: vistaAvvisi, impostazioni: vistaImpostazioni}[UI.tab] || vistaClienti;
+  const V = {app: vistaApp, clienti: vistaClienti, incassi: vistaIncassi, letture: vistaClaude, avvisi: vistaAvvisi, impostazioni: vistaImpostazioni}[UI.tab] || vistaApp;
   const c = APP ? coll() : null;
   app.innerHTML = `${V()}<p class="foot">${c ? `${esc(c.nome || 'Questo dispositivo')} collegato al ponte di ${esc(ST.account)}` : `Entrato come ${esc(ST.account)}`} · ponte versione ${esc(ST.versione)}</p>`;
   const n = daSeguire().length, tabs = $('#tabs'), logo = $('.top .logo');
   tabs.hidden = false; document.body.classList.add('con-nav');
-  tabs.innerHTML = `<div class="nav-top">${logo ? logo.outerHTML : ''}<span class="names"><b>Barista Flow</b><small>Console del servizio</small></span></div>` +
-    SEZIONI.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}"${UI.tab === k ? ' aria-current="page"' : ''}>${I[k]}<span>${t}</span>${k === 'clienti' && n ? `<span class="n">${n}</span>` : ''}</button>`).join('') +
+  tabs.innerHTML = `<div class="nav-top">${logo ? logo.outerHTML : ''}<span class="names"><b>Cosmos</b><small>Cosmos Technology</small></span></div>` +
+    SEZIONI.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}"${k === 'impostazioni' ? ' class="side-only"' : ''}${UI.tab === k ? ' aria-current="page"' : ''}>${I[k]}<span>${t}</span>${k === 'clienti' && n ? `<span class="n">${n}</span>` : ''}</button>`).join('') +
     `<div class="nav-piede"><button type="button" class="btn sm" data-act="aggiorna">${I.aggiorna}Aggiorna</button><small>${c ? `${esc(c.nome || 'Questo dispositivo')}, collegato al ponte di ${esc(ST.account)}` : `Entrato come ${esc(ST.account)}`}</small><small>Ponte versione ${esc(ST.versione)}</small></div>`;
   if (UI.sheet) renderSheet();
 }
 function avvisiGravi() {
-  if (!ST.chiave.impostata) return ST.bar.length ? `<div class="alert">${I.alert}<div><b>Manca la chiave API</b><p>Senza chiave i bar non possono leggere le etichette con Claude.</p><button type="button" class="btn sm dan" data-act="chiave">Imposta la chiave</button></div></div>` : '';
+  if (!ST.chiave.impostata) return ST.bar.some(b => diApp(b, 'baristaflow')) ? `<div class="alert">${I.alert}<div><b>Manca la chiave API</b><p>Senza chiave i bar di Barista Flow non possono leggere le etichette con Claude.</p><button type="button" class="btn sm dan" data-act="chiave">Imposta la chiave</button></div></div>` : '';
   for (const x of [...ST.letture, ...(ST.domande || []), ...(ST.fatture || [])].sort((a, b) => b.t - a.t)) {   // dalla più recente: un errore grave conta solo se dopo non c'è stata una lettura riuscita
     const k = x.esito.split(' · ')[0];
     if (k === 'ok' || k === 'etichetta non leggibile') break;
@@ -689,21 +765,56 @@ function avvisiGravi() {
 }
 const hero = (kick, h1, sub) => `<section class="hero"><p class="kick">${kick}</p><h1>${h1}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</section>`;
 
+/* la casa delle app: quanto rendono i canoni, gli incassi mese per mese, chi va seguito e le app con i loro clienti */
+function passiGuida() {
+  return [
+    {ok: ST.chiave.impostata, t: 'Chiave API di Claude', d: 'Per la lettura con Claude dei bar: si crea su platform.claude.com.', act: 'chiave', b: 'Imposta'},
+    {ok: !!ST.imp.indirizzo, t: 'Indirizzo del servizio', d: 'L’URL di questa pagina, che finisce con /exec: va ai clienti con il codice.', act: 'indirizzo', b: 'Incolla'},
+    {ok: ST.bar.length > 0, t: 'Il primo cliente', d: `${chiaviApp().length > 1 ? `Di ${chiaviApp().map(k => appDi(k).nome).join(' o di ')}: il` : 'Il'} ponte gli crea il codice.`, act: 'nuovo', b: 'Aggiungi'}
+  ];
+}
+function guidaHtml() {
+  const passi = passiGuida();
+  return passi.every(p => p.ok) ? '' : `<section class="card guida"><h2>Per cominciare</h2><ol>${passi.map((p, i) => `<li class="${p.ok ? 'ok' : ''}"><span class="n">${p.ok ? I.check : i + 1}</span><span class="m"><b>${p.t}</b><small>${p.d}</small></span>${p.ok ? '' : `<button type="button" class="btn sm${i === passi.findIndex(x => !x.ok) ? ' pri' : ''}" data-act="${p.act}">${p.b}</button>`}</li>`).join('')}</ol></section>`;
+}
+function mesiIncassi(lista) {   // gli ultimi 12 mesi, dal più vecchio: [mese, incassato]
+  const r = [];
+  for (let i = 11; i >= 0; i--) { const d = dIso(ST.oggi.slice(0, 7) + '-01'); d.setMonth(d.getMonth() - i); const m = isoD(d).slice(0, 7); r.push([m, lista.filter(p => p.data.slice(0, 7) === m).reduce((t, p) => t + p.importo, 0)]); }
+  return r;
+}
+const elenco = xs => xs.length > 3 ? `${xs.slice(0, 2).join(', ')} e altri ${xs.length - 2}` : xs.length > 1 ? `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}` : xs.join('');
+function vistaApp() {
+  const n = ST.bar.length, seg = daSeguire(), canoni = ST.bar.reduce((t, b) => t + mensile(b), 0), ks = chiaviApp();
+  const mesi = mesiIncassi(ST.pagamenti), max = Math.max(1, ...mesi.map(x => x[1])), qui = mesi[11][1], inApp = appConClienti().length;
+  const sub = n ? `<b>${num(n)}</b> ${n === 1 ? 'cliente' : 'clienti'} in ${inApp === 1 ? '1 app' : inApp + ' app'} · incassati ${euro(qui)} a ${nomeMese(ST.mese).split(' ')[0].toLowerCase()}` : 'Ancora nessun cliente: comincia dal primo.';
+  const grafico = ST.pagamenti.length ? `<div class="mesi12" role="img" aria-label="Incassi degli ultimi 12 mesi">${mesi.map(([m, v], i) => `<i class="${i === 11 ? 'ora' : ''}" style="height:${Math.max(4, Math.round(v / max * 100))}%" title="${esc(nomeMese(m))}: ${esc(euro(v))}"></i>`).join('')}</div>
+    <div class="mesi12-x"><span>${esc(nomeMese(mesi[0][0]))}</span><span>Incassi, mese per mese · <b>${esc(euro(mesi.reduce((t, x) => t + x[1], 0)))}</b> in un anno</span></div>` : '';
+  const ritardo = seg.filter(b => ['ritardo', 'limitato', 'sospeso'].includes(b.abb.fase) || (b.abb.modo !== 'automatico' && b.abb.modo !== 'attivo'));
+  const banner = seg.length ? `<button type="button" class="alb" data-act="vai-seguire"><span class="ai">${I.alert}</span><span class="m"><b>${seg.length === 1 ? '1 cliente da seguire' : seg.length + ' clienti da seguire'}</b><span>${esc(elenco(seg.map(b => b.nome || 'Senza nome')))}${ritardo.length ? ` · ${ritardo.length} in ritardo` : ''}</span></span>${I.chev}</button>`
+    : n ? `<div class="alb ok"><span class="ai">${I.check}</span><span class="m"><b>Tutti in regola</b><span>Nessun canone in ritardo né in scadenza.</span></span></div>` : '';
+  const riga = k => {
+    const A = appDi(k), cl = ST.bar.filter(b => diApp(b, k)), sg = cl.filter(b => abb(b).seguire).length, c = cl.reduce((t, b) => t + mensile(b), 0);
+    return `<button type="button" class="row app-row" data-act="app" data-v="${esc(k)}"><span class="appi">${A.marchio}</span><span class="m"><b>${esc(A.nome)}</b><span>${cl.length ? `${num(cl.length)} ${cl.length === 1 ? 'cliente' : 'clienti'}${sg ? ` · <span class="rosso">${sg} da seguire</span>` : ''}` : 'Ancora nessun cliente'}</span></span><span class="s">${c ? `<b>${euro(c)}</b><small>al mese</small>` : ''}</span>${I.chev}</button>`;
+  };
+  return `<div class="colonne casa"><div class="col">${hero(esc(nomeMese(ST.mese)), `${euro(canoni)} <span>di canoni al mese</span>`, sub)}${grafico}
+    <div style="margin-top:18px">${banner}</div>${avvisiGravi()}${guidaHtml()}</div>
+    <div class="col"><div class="hd le-app-hd"><h2>Le app</h2><button type="button" class="btn sm pri" data-act="nuovo">${I.plus}Nuovo cliente</button></div>
+    <div class="list" id="le-app">${ks.map(riga).join('')}</div>
+    <p class="hint" style="margin-top:14px">${ks.length > 1 ? `Ogni cliente ha la sua app e un codice che vale solo lì: con l’indirizzo del servizio lo scrive nella sua app, in ${ks.map(k => `${esc(appDi(k).dove)} (${esc(appDi(k).nome)})`).join(' o ')}.`
+      : `Il cliente scrive l’indirizzo del servizio e il suo codice in ${esc(appDi(ks[0]).dove)}.${ST.prodotti ? '' : ' Per i clienti di Atlas aggiorna il ponte: Impostazioni → Il ponte.'}`}</p></div></div>`;
+}
 /* clienti */
 function vistaClienti() {
   const n = ST.bar.length, seg = daSeguire(), canoni = ST.bar.reduce((t, b) => t + mensile(b), 0);
   const ritardo = seg.filter(b => ['ritardo', 'limitato', 'sospeso'].includes(b.abb.fase) || b.abb.modo !== 'automatico' && b.abb.modo !== 'attivo').length, scad = seg.length - ritardo;
   const sub = n ? [ritardo ? `<b>${ritardo}</b> in ritardo` : '', scad ? `<b>${scad}</b> in scadenza` : '', canoni ? `canoni ${euro(canoni)} al mese` : ''].filter(Boolean).join(' · ') || 'tutti in regola' : 'ancora nessun cliente';
-  const passi = [
-    {ok: ST.chiave.impostata, t: 'Chiave API di Claude', d: 'Si crea su platform.claude.com.', act: 'chiave', b: 'Imposta'},
-    {ok: !!ST.imp.indirizzo, t: 'Indirizzo per i bar', d: 'L’URL di questa pagina, che finisce con /exec.', act: 'indirizzo', b: 'Incolla'},
-    {ok: n > 0, t: 'Il primo cliente', d: 'Il ponte gli crea il codice.', act: 'nuovo', b: 'Aggiungi'}
-  ];
-  const guida = passi.every(p => p.ok) ? '' : `<section class="card guida"><h2>Per cominciare</h2><ol>${passi.map((p, i) => `<li class="${p.ok ? 'ok' : ''}"><span class="n">${p.ok ? I.check : i + 1}</span><span class="m"><b>${p.t}</b><small>${p.d}</small></span>${p.ok ? '' : `<button type="button" class="btn sm${i === passi.findIndex(x => !x.ok) ? ' pri' : ''}" data-act="${p.act}">${p.b}</button>`}</li>`).join('')}</ol></section>`;
   const top = hero(esc(nomeMese(ST.mese)), `${num(n)} <span>${n === 1 ? 'cliente' : 'clienti'}</span>`, sub) + avvisiGravi();
-  if (guida && !n) return top + guida;
+  if (!n) return `${top}<div class="hd"><h2>Clienti</h2><button type="button" class="btn sm pri" data-act="nuovo">${I.plus}Nuovo cliente</button></div><p class="empty">Ancora nessun cliente. Con «Nuovo cliente» scegli l’app, e il ponte gli crea il codice.</p>`;
   const f = (v, t, c) => `<button type="button" class="fch" data-act="filtro" data-v="${v}" aria-pressed="${UI.filtro === v}">${t}${c != null ? ` · ${c}` : ''}</button>`;
-  return `${top}${guida}<div class="hd"><h2>Clienti</h2><button type="button" class="btn sm pri" data-act="nuovo">${I.plus}Nuovo cliente</button></div>
+  const ka = appConClienti(), fa = k => { const A = appDi(k); return `<button type="button" class="fch" data-act="filtro-app" data-v="${esc(k)}" aria-pressed="${UI.app === k}">${A.marchio}${esc(A.nome)} · ${ST.bar.filter(b => diApp(b, k)).length}</button>`; };
+  if (UI.app && !ka.includes(UI.app)) UI.app = '';
+  return `${top}<div class="hd"><h2>Clienti</h2><button type="button" class="btn sm pri" data-act="nuovo">${I.plus}Nuovo cliente</button></div>
+    ${ka.length > 1 ? `<div class="filtri" id="filtri-app"><button type="button" class="fch" data-act="filtro-app" data-v="" aria-pressed="${!UI.app}">Tutte le app</button>${ka.map(fa).join('')}</div>` : ''}
     <div class="filtri">${f('tutti', 'Tutti', n)}${f('seguire', 'Da seguire', seg.length)}${f('regola', 'In regola', n - seg.length)}</div>
     ${n > 6 ? `<div class="srch"><input type="search" data-k="cerca" value="${esc(UI.cerca)}" placeholder="Cerca un cliente" aria-label="Cerca un cliente"></div>` : ''}
     <div id="lista">${listaClienti()}</div>`;
@@ -711,7 +822,7 @@ function vistaClienti() {
 function listaClienti() {
   const q = UI.cerca.trim().toLowerCase();
   const peso = b => ({sospeso: 0, limitato: 1, ritardo: 2, scadenza: 3}[b.abb.fase] ?? 9);
-  const bar = ST.bar.filter(b => UI.filtro === 'tutti' || (UI.filtro === 'seguire') === abb(b).seguire)
+  const bar = ST.bar.filter(b => !UI.app || diApp(b, UI.app)).filter(b => UI.filtro === 'tutti' || (UI.filtro === 'seguire') === abb(b).seguire)
     .filter(b => !q || [b.nome, b.codice, b.note, b.ragione, b.referente, b.telefono, b.email].join(' ').toLowerCase().includes(q))
     .sort((a, b) => UI.filtro === 'seguire' ? peso(a) - peso(b) || a.nome.localeCompare(b.nome, 'it', {sensitivity: 'base'}) : a.nome.localeCompare(b.nome, 'it', {sensitivity: 'base'}));
   if (!bar.length) return `<p class="empty">${q ? 'Nessun cliente con questo nome.' : UI.filtro === 'seguire' ? 'Nessuno da seguire: tutti in regola.' : 'Nessun cliente qui.'}</p>`;
@@ -720,11 +831,11 @@ function listaClienti() {
 function rigaCliente(b) {
   const s = abb(b), a = b.abb, tetto = b.tetto || ST.imp.tetto;
   const cop = a.fase === 'libero' ? '' : a.primo ? ` · entro il ${data(a.entro)}` : a.coperto ? ` · fino al ${data(a.coperto)}` : '';
-  const visto = b.visto && b.visto.t ? `visto ${quando(b.visto.t)}` : 'mai collegato', nuovi = diversiDalBar(b).length;
+  const visto = b.visto && b.visto.t ? `visto ${quando(b.visto.t)}` : 'mai collegato', nuovi = diversiDalBar(b).length, A = appB(b);
   const sel = UI.sheet && UI.sheet.tipo === 'cliente' && UI.sheet.codice === b.codice;
   return `<button type="button" class="row${sel ? ' sel' : ''}" data-act="apri" data-c="${esc(b.codice)}">
     <span class="m"><span class="tit"><b>${esc(b.nome || 'Senza nome')}</b><span class="chip ${s.cls}">${esc(s.chip)}</span></span>
-      <span>${esc(pianoTesto(b))}${esc(cop)}</span><small>Claude ${num(b.usate)}/${num(tetto)} · ${esc(visto)}${nuovi ? ` · <b>${nuovi === 1 ? 'un dato' : nuovi + ' dati'} dal bar da guardare</b>` : ''}</small></span>
+      <span>${piuApp() ? tagApp(b) + ' · ' : ''}${esc(pianoTesto(b))}${esc(cop)}</span><small>${A.k === 'baristaflow' ? `Claude ${num(b.usate)}/${num(tetto)} · ` : ''}${esc(visto)}${nuovi ? ` · <b>${nuovi === 1 ? 'un dato' : nuovi + ' dati'} ${esc(A.dal)} da guardare</b>` : ''}</small></span>
     <span class="s">${I.chev}</span></button>`;
 }
 
@@ -749,6 +860,8 @@ function vistaIncassi() {
       <div class="cifra"><span>In ritardo</span><b>${euro(somma(inRitardo))}</b><small>${inRitardo.length} ${inRitardo.length === 1 ? 'cliente' : 'clienti'}, almeno un canone</small></div>
       <div class="cifra"><span>Da fatturare</span><b>${euro(somma(daFatt))}</b><small>${daFatt.length} ${daFatt.length === 1 ? 'intervento' : 'interventi'}${fatt.length ? ` · ${euro(somma(fatt))} fatturati` : ''}</small></div>
     </div>
+    ${piuApp() ? `<h2>Per app</h2><div class="list" id="per-app" style="margin-bottom:28px">${appConClienti().map(k => { const A = appDi(k), cl = ST.bar.filter(b => diApp(b, k)), cod = new Set(cl.map(b => b.codice)), c = cl.reduce((t, b) => t + mensile(b), 0), m = pag.filter(p => cod.has(p.codice) && p.data.slice(0, 7) === ST.mese).reduce((t, p) => t + p.importo, 0);
+      return `<button type="button" class="row" data-act="app" data-v="${esc(k)}"><span class="appi">${A.marchio}</span><span class="m"><b>${esc(A.nome)}</b><span>${num(cl.length)} ${cl.length === 1 ? 'cliente' : 'clienti'} · incassati ${euro(m)} questo mese</span></span><span class="s"><b>${euro(c)}</b><small>al mese</small></span></button>`; }).join('')}</div>` : ''}
     <div class="colonne"><div class="col">
     ${inRitardo.length ? `<h2>In ritardo</h2><div class="list">${inRitardo.map(b => riga(b, euro(b.canone), `${b.abb.giorni} ${b.abb.giorni === 1 ? 'giorno' : 'giorni'} · ${esc(b.abb.modo === 'attivo' ? 'attivo a mano' : b.abb.fase === 'sospeso' ? 'in sola lettura' : b.abb.fase === 'limitato' ? 'limitato' : b.abb.prossimo ? `si limita il ${data(b.abb.prossimo.data)}` : 'promemoria')}`)).join('')}</div>` : ''}
     <h2>Prossimi 30 giorni</h2>${prossimi.length ? `<div class="list">${prossimi.map(b => riga(b, euro(b.canone), `${b.abb.primo ? 'primo canone' : 'rinnovo'} entro il ${data(b.abb.entro)}`)).join('')}</div>` : '<p class="empty">Nessun canone in scadenza nei prossimi 30 giorni.</p>'}
@@ -820,14 +933,14 @@ function vistaLetture() {
 /* avvisi */
 function vistaAvvisi() {
   const o = ST.oggi, inCorso = ST.avvisi.filter(a => (!a.dal || a.dal <= o) && (!a.al || a.al >= o)), futuri = ST.avvisi.filter(a => a.dal > o), finiti = ST.avvisi.filter(a => a.al && a.al < o);
-  const chi = a => a.a === 'tutti' ? 'Tutti i bar' : (ST.bar.find(b => b.codice === a.a) || {}).nome || 'Un cliente tolto';
+  const chi = a => a.a === 'tutti' ? (a.app === 'tutte' ? 'Tutti i clienti, in tutte le app' : `${appDi(a.app || 'baristaflow').tutti} · ${appDi(a.app || 'baristaflow').nome}`) : (ST.bar.find(b => b.codice === a.a) || {}).nome || 'Un cliente tolto';
   const quandoAv = a => a.al ? `dal ${data(a.dal)} al ${data(a.al)}` : `dal ${data(a.dal)}`;
   const righe = l => `<div class="list">${l.map(a => `<button type="button" class="row" data-act="avviso" data-id="${esc(a.id)}"><span class="m"><span class="tit"><b>${esc(chi(a))}</b>${a.importante ? '<span class="chip red">Importante</span>' : ''}</span><span>${esc(a.testo.length > 140 ? a.testo.slice(0, 140) + '…' : a.testo)}</span><small>${esc(quandoAv(a))}</small></span><span class="s">${I.chev}</span></button>`).join('')}</div>`;
-  return `${hero('Nel Barista Flow dei bar', `${num(inCorso.length)} <span>${inCorso.length === 1 ? 'avviso in corso' : 'avvisi in corso'}</span>`, 'Compaiono in «Oggi», in cima alla pagina, finché non scadono.')}
+  return `${hero('Nelle app dei clienti', `${num(inCorso.length)} <span>${inCorso.length === 1 ? 'avviso in corso' : 'avvisi in corso'}</span>`, 'Compaiono in «Oggi», in cima alla pagina, finché non scadono.')}
     <div class="colonne${futuri.length || finiti.length ? '' : ' uno'}"><div class="col"><div class="hd"><h2>In corso</h2><button type="button" class="btn sm pri" data-act="avviso">${I.plus}Nuovo avviso</button></div>
     ${inCorso.length ? righe(inCorso) : '<p class="empty">Nessun avviso in corso.</p>'}</div>
     ${futuri.length || finiti.length ? `<div class="col">${futuri.length ? `<h2>Programmati</h2>${righe(futuri)}` : ''}${finiti.length ? `<h2>Finiti</h2>${righe(finiti.slice(0, 10))}` : ''}</div>` : ''}</div>
-    <p class="hint" style="margin-top:14px">Promemoria e ritardi dell’abbonamento il bar li vede da solo: questi sono per tutto il resto, come una manutenzione o una novità.</p>`;
+    <p class="hint" style="margin-top:14px">Promemoria e ritardi dell’abbonamento i clienti li vedono da soli: questi sono per tutto il resto, come una manutenzione o una novità. Un avviso va ai clienti di un’app, di tutte, o a uno solo.</p>`;
 }
 
 /* impostazioni */
@@ -847,14 +960,14 @@ function vistaImpostazioni() {
   const imp = k => `<button type="button" data-act="impegno" data-v="${k}" aria-pressed="${v.impegno === k}">${IMPEGNI[k]}</button>`;
   const ore = Array.from({length: 24}, (_, h) => `<option value="${h}"${c.emailOra === h ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
   return `${hero('Impostazioni', 'Il servizio', '')}
-    <div class="griglia-imp" id="v-imp">${cardApp()}${cardPonte()}
+    <div class="griglia-imp" id="v-imp">${cardAspetto()}${cardApp()}${cardPonte()}
     <section class="card" id="cfg-abb"><h3>Abbonamenti</h3>
-      <p class="hint" style="margin-top:0">Quando un canone scade senza pagamento, il bar vede un promemoria; poi il servizio si limita da solo (niente lettura con Claude né fatture dalla posta) e infine l’app va in sola lettura. I dati restano sempre visibili ed esportabili; gli avvisi delle scadenze dei prodotti non si fermano mai.</p>
+      <p class="hint" style="margin-top:0">Valgono per tutte le app. Quando un canone scade senza pagamento, il cliente vede un promemoria; poi il servizio si limita da solo (in Barista Flow niente lettura con Claude né fatture dalla posta, in Atlas l’avviso rosso) e infine l’app va in sola lettura. I dati restano sempre visibili ed esportabili.</p>
       <div class="g2"><label class="fld"><span>Promemoria, giorni prima</span><input type="text" inputmode="numeric" data-k="abb.preavviso" value="${esc(c.preavviso)}"></label>
         <label class="fld"><span>Limita dopo, giorni di ritardo</span><input type="text" inputmode="numeric" data-k="abb.limitaDopo" value="${esc(c.limitaDopo)}"></label></div>
       <label class="fld"><span>Sola lettura dopo, giorni di ritardo</span><input type="text" inputmode="numeric" data-k="abb.sospendiDopo" value="${esc(c.sospendiDopo)}"></label>
       <p class="hint" style="margin-top:-6px">0 vuol dire mai: decidi tu, a mano, dalla scheda del cliente.</p>
-      <label class="fld"><span>Il tuo contatto, che il bar vede nei promemoria</span><input type="text" data-k="abb.contatto" value="${esc(c.contatto)}" placeholder="Es. Luca · 333 1234567" autocomplete="off"></label>
+      <label class="fld"><span>Il tuo contatto, che i clienti vedono nei promemoria</span><input type="text" data-k="abb.contatto" value="${esc(c.contatto)}" placeholder="Es. Luca · 333 1234567" autocomplete="off"></label>
       <p class="err" id="abb-err" role="alert"></p>
       <button type="button" class="btn pri w" data-act="salva-abb">Salva</button></section>
     <section class="card" id="cfg-email"><h3>Riepilogo per email</h3>
@@ -867,11 +980,11 @@ function vistaImpostazioni() {
     <section class="card"><h3>Chiave API di Claude</h3>
       ${ST.chiave.impostata ? `<p class="muted">Impostata: finisce con <b style="font-family:var(--mono);color:var(--ink)">…${esc(ST.chiave.fine)}</b>. Resta nelle proprietà dello script.</p>
         <div class="acts"><button type="button" class="btn" data-act="prova">Prova</button><button type="button" class="btn" data-act="chiave">Sostituisci</button></div>`
-      : `<p class="muted">Non ancora impostata: senza, i bar non possono leggere.</p><button type="button" class="btn pri w" data-act="chiave">Imposta la chiave</button>`}</section>
-    <section class="card"><h3>Indirizzo per i bar</h3>
-      ${c.indirizzo ? `<p class="url">${esc(c.indirizzo)}</p>` : '<p class="muted">Non ancora impostato. È l’URL di questa pagina, che finisce con /exec: va ai bar insieme al codice.</p>'}
+      : `<p class="muted">Non ancora impostata: senza, i bar di Barista Flow non possono leggere.</p><button type="button" class="btn pri w" data-act="chiave">Imposta la chiave</button>`}</section>
+    <section class="card"><h3>Indirizzo del servizio</h3>
+      ${c.indirizzo ? `<p class="url">${esc(c.indirizzo)}</p><p class="hint" style="margin-bottom:12px">Lo stesso per i clienti di tutte le app, con il loro codice.</p>` : '<p class="muted">Non ancora impostato. È l’URL di questa pagina, che finisce con /exec: va ai clienti insieme al codice.</p>'}
       <button type="button" class="btn${c.indirizzo ? '' : ' pri'} w" data-act="indirizzo">${c.indirizzo ? 'Cambia' : 'Incolla l’indirizzo'}</button></section>
-    <section class="card" id="cfg"><h3>Lettura con Claude</h3>
+    <section class="card" id="cfg"><h3>Claude, per Barista Flow</h3>
       <label class="fld"><span>Modello</span><input type="text" data-k="cl.modello" value="${esc(c.modello)}" placeholder="${esc(p.modello)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <div class="fld"><span>Impegno</span><div class="seg sm" role="group" aria-label="Impegno">${imp('low')}${imp('medium')}${imp('high')}</div></div>
       <p class="hint">Medio è quello consigliato: Claude ragiona quanto serve su fatture, etichette e richieste all’assistente. Basso è più veloce ma salta più facilmente un controllo; alto è più lento. Il prezzo per token è lo stesso: cambia quanti ne usa.</p>
@@ -892,6 +1005,12 @@ function vistaImpostazioni() {
       <button type="button" class="btn pri w" data-act="salva-imp">Salva</button></section></div>`;
 }
 
+// l'aspetto della console: grafite di serie, su questo dispositivo
+function cardAspetto() {
+  const t = temaScelto();
+  return `<section class="card" id="cfg-tema"><h3>Aspetto</h3><div class="seg" role="group" aria-label="Aspetto">${Object.entries(TEMI).map(([k, x]) => `<button type="button" data-act="tema" data-v="${k}" aria-pressed="${t === k}">${x}</button>`).join('')}</div>
+    <p class="hint" style="margin:10px 0 0">${t === 'dark' ? 'Grafite: scuro, come Atlas.' : t === 'light' ? 'Sempre chiaro.' : 'Chiaro o scuro come il telefono o il computer.'} Vale su questo dispositivo.</p></section>`;
+}
 // i dispositivi con l'app della console: ognuno si collega con un codice e si scollega da qui
 function cardApp() {
   const ds = ST.dispositivi || [], c = APP ? coll() : null, qui = c ? c.disp : '';
@@ -959,7 +1078,7 @@ const FOGLI = {
         <p class="codice-grande${link ? ' medio' : ''}" id="ab-codice-nuovo" aria-label="Codice ${esc(s.codice.split('').join(' '))}">${esc(s.codice.slice(0, 3))}<span> </span>${esc(s.codice.slice(3))}</p>
         <p class="hint" style="text-align:center">Vale ${esc(s.minuti)} minuti, una volta sola: scade alle ${esc(ora2(s.scade))}.</p>
         ${ind ? `<div class="kv"><span>Indirizzo del ponte, se scrivi il codice a mano la prima volta</span><div class="val"><span class="url">${esc(ind)}</span><button type="button" class="btn icon" data-act="copia" data-v="${esc(ind)}" aria-label="Copia l’indirizzo">${I.copy}</button></div></div>`
-          : '<p class="hint">Per il QR serve l’indirizzo del ponte: è quello di questa pagina, che finisce con /exec. Salvalo in «Indirizzo per i bar» e qui comparirà il QR.</p>'}
+          : '<p class="hint">Per il QR serve l’indirizzo del ponte: è quello di questa pagina, che finisce con /exec. Salvalo in «Indirizzo del servizio» e qui comparirà il QR.</p>'}
         ${sito ? `<p class="hint">L’app non c’è ancora? Si apre da <a href="${esc(ST.app)}" target="_blank" rel="noopener">${esc(sito)}</a>: su iPhone e iPad in Safari, poi Condividi → «Aggiungi alla schermata Home».</p>` : ''}`,
       piede: '<button type="button" class="btn pri" data-act="abbina-fatto">Fatto</button>'};
   },
@@ -969,30 +1088,59 @@ const FOGLI = {
       <p class="hint">Prima di salvarla il ponte la prova con Claude. Poi resta nelle proprietà dello script: qui ne vedrai solo le ultime quattro cifre.</p>
       <p class="err" id="ferr" role="alert"></p>`,
     piede: '<button type="button" class="btn pri" data-act="salva-chiave">Prova e salva</button>'}),
-  indirizzo: () => ({titolo: 'Indirizzo per i bar',
+  indirizzo: () => ({titolo: 'Indirizzo del servizio',
     corpo: `<p>È l’URL dell’app web del ponte, quello di questa pagina: finisce con <b>/exec</b>. Lo trovi anche nell’editor di Apps Script, in Esegui il deployment → Gestisci deployment.</p>
       <label class="fld"><span>URL dell’app web</span><input type="url" data-k="indirizzo" value="${esc(ST.imp.indirizzo)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <p class="hint">Va ai bar insieme al codice: nel loro Barista Flow è l’«Indirizzo del servizio».</p>
+      <p class="hint">Va ai clienti insieme al codice: nella loro app (Barista Flow, Atlas) è l’«Indirizzo del servizio».</p>
       <p class="err" id="ferr" role="alert"></p>`,
     piede: '<button type="button" class="btn pri" data-act="salva-indirizzo">Salva</button>'}),
-  nuovo: () => ({titolo: 'Nuovo cliente',
-    corpo: `<label class="fld"><span>Nome del bar</span><input type="text" data-k="nome" maxlength="80" autocomplete="off" placeholder="Es. Bar Centrale"></label>
+  nuovo: s => {
+    const ks = chiaviApp(), pk = ks.includes(UI.bozza.prodotto) ? UI.bozza.prodotto : ks.includes(s.prodotto) ? s.prodotto : ks.includes(UI.app) ? UI.app : 'baristaflow', A = appDi(pk), bf = pk === 'baristaflow';
+    return {titolo: 'Nuovo cliente',
+    corpo: `${ks.length > 1 ? `<div class="fld"><span>App</span><div class="seg" data-seg="prodotto" role="group">${ks.map(k => `<button type="button" data-act="seg-app" data-v="${esc(k)}" aria-pressed="${k === pk}">${esc(appDi(k).nome)}</button>`).join('')}</div><input type="hidden" data-k="prodotto" value="${esc(pk)}"></div>
+      ${A.cosa ? `<p class="hint" style="margin-top:-6px">${esc(A.cosa)}.</p>` : ''}` : ''}
+      <label class="fld"><span>${esc(A.nomeCampo)}</span><input type="text" data-k="nome" maxlength="80" autocomplete="off" placeholder="${esc(A.esempio)}"></label>
       <div class="fld"><span>Abbonamento</span>${seg('piano', {'': 'Nessuno', mensile: 'Mensile', trimestrale: 'Trimestr.', annuale: 'Annuale'}, UI.bozza.piano != null ? UI.bozza.piano : 'mensile')}</div>
-      <div class="fld"><span>Assistente</span>${seg('assistente', {no: 'Solo gestionale', si: 'Con assistente'}, UI.bozza.assistente || 'no')}</div>
-      <p class="hint" style="margin-top:-6px">Con l’assistente Claude gestisce l’app parlando: cerca nei dati, registra e modifica con la conferma del bar. Senza, Claude legge etichette e fatture e risponde nella chat Aiuto su come si usa l’app.</p>
+      ${bf ? `<div class="fld"><span>Assistente</span>${seg('assistente', {no: 'Solo gestionale', si: 'Con assistente'}, UI.bozza.assistente || 'no')}</div>
+      <p class="hint" style="margin-top:-6px">Con l’assistente Claude gestisce l’app parlando: cerca nei dati, registra e modifica con la conferma del bar. Senza, Claude legge etichette e fatture e risponde nella chat Aiuto su come si usa l’app.</p>` : ''}
       <div class="g2"><label class="fld"><span>Canone (€)</span><input type="text" inputmode="decimal" data-k="canone" autocomplete="off" placeholder="Es. 39,90"></label>
         <label class="fld"><span>Inizio</span><input type="date" data-k="inizio" value="${esc(ST.oggi)}"></label></div>
       <label class="fld"><span>Gratis fino al (facoltativo)</span><input type="date" data-k="prova"></label>
       <p class="hint" style="margin-top:-6px">Si paga in anticipo: il primo canone va pagato all’inizio, o finita la prova. Il semestrale si sceglie poi dalla scheda.</p>
       <label class="fld"><span>Note</span><input type="text" data-k="note" maxlength="300" autocomplete="off" placeholder="Facoltative: referente, telefono…"></label>
       <p class="err" id="ferr" role="alert"></p>`,
-    piede: '<button type="button" class="btn pri" data-act="crea-cliente">Crea il cliente</button>'}),
+    piede: '<button type="button" class="btn pri" data-act="crea-cliente">Crea il cliente</button>'};
+  },
+  // un'app: i suoi clienti, quanto rende, dove si apre e come si attiva
+  app: s => {
+    const A = appDi(s.k), cl = ST.bar.filter(b => diApp(b, s.k)).sort((x, y) => x.nome.localeCompare(y.nome, 'it', {sensitivity: 'base'}));
+    const cod = new Set(cl.map(b => b.codice)), canoni = cl.reduce((t, b) => t + mensile(b), 0), sg = cl.filter(b => abb(b).seguire).length;
+    const anno = ST.oggi.slice(0, 4), inc = ST.pagamenti.filter(p => cod.has(p.codice) && p.data.slice(0, 4) === anno).reduce((t, p) => t + p.importo, 0);
+    const tm = ST.mesi.find(m => m.mese === ST.mese) || {};
+    return {titolo: A.nome,
+      corpo: `<div class="hd" style="justify-content:flex-start;gap:14px;margin:4px 0 16px"><span class="appi grande">${A.marchio}</span><span><b style="display:block;font-size:20px;font-weight:600">${esc(A.nome)}</b><span class="muted" style="font-size:14px">${esc(A.cosa || 'Un’app di Cosmos')}</span></span></div>
+        ${A.sito ? `<a class="btn w" href="${esc(A.sito)}" target="_blank" rel="noopener" style="margin:0 0 14px">${I.apri}Apri ${esc(A.nome)}</a>` : ''}
+        <div class="cifre"><div class="cifra"><span>Clienti</span><b>${num(cl.length)}</b><small>${sg ? `${sg} da seguire` : 'tutti in regola'}</small></div>
+          <div class="cifra"><span>Canoni al mese</span><b>${euro(canoni)}</b><small>${euro(canoni * 12)} l’anno</small></div>
+          <div class="cifra"><span>Incassati nel ${esc(anno)}</span><b>${euro(inc)}</b><small>dai suoi clienti</small></div>
+          ${s.k === 'baristaflow' ? `<div class="cifra"><span>Claude questo mese</span><b>${dollari(tm.costo || 0)}</b><small>${num(tm.foto || 0)} foto, ${num(tm.domande || 0)} domande</small></div>`
+            : `<div class="cifra"><span>Incassati a ${esc(nomeMese(ST.mese).split(' ')[0].toLowerCase())}</span><b>${euro(ST.pagamenti.filter(p => cod.has(p.codice) && p.data.slice(0, 7) === ST.mese).reduce((t, p) => t + p.importo, 0))}</b><small>questo mese</small></div>`}</div>
+        <h3 style="margin-top:6px">Clienti di ${esc(A.nome)}</h3>
+        ${cl.length ? `<div class="list">${cl.map(rigaCliente).join('')}</div>` : `<p class="empty">Ancora nessun cliente di ${esc(A.nome)}.</p>`}
+        <p class="hint" style="margin-top:12px">Il cliente scrive nella sua app (${esc(A.dove)}) l’indirizzo del servizio e il suo codice, che comincia con ${esc(((ST.prodotti || {})[s.k] || {}).sigla || '')}-: vale solo in ${esc(A.nome)}.</p>`,
+      piede: `<button type="button" class="btn" data-act="avviso" data-a="tutti:${esc(s.k)}">${I.avvisi}Avviso</button><button type="button" class="btn pri" data-act="nuovo" data-v="${esc(s.k)}">${I.plus}Nuovo cliente</button>`};
+  },
   avviso: s => {
     const a = s.id ? ST.avvisi.find(x => x.id === s.id) : null;
     if (s.id && !a) return null;
-    const opz = `<option value="tutti">Tutti i bar</option>` + ST.bar.slice().sort((x, y) => x.nome.localeCompare(y.nome, 'it')).map(b => `<option value="${esc(b.codice)}"${a && a.a === b.codice ? ' selected' : ''}>${esc(b.nome)}</option>`).join('');
+    // a chi: i clienti di un'app, di tutte, o uno solo (raggruppati per app)
+    const ks = chiaviApp(), conCl = appConClienti();
+    const val = a ? (a.a === 'tutti' ? 'tutti:' + (a.app || 'baristaflow') : a.a) : s.a || (conCl.length > 1 ? 'tutti:tutte' : 'tutti:' + (conCl[0] || 'baristaflow'));
+    const o = (v, t) => `<option value="${esc(v)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`;
+    const opz = ks.map(k => o('tutti:' + k, `${appDi(k).tutti} · ${appDi(k).nome}`)).join('') + (ks.length > 1 ? o('tutti:tutte', 'Tutti i clienti, in tutte le app') : '') +
+      ks.filter(k => conCl.includes(k)).map(k => `<optgroup label="${esc(appDi(k).nome)}">${ST.bar.filter(b => diApp(b, k)).sort((x, y) => x.nome.localeCompare(y.nome, 'it')).map(b => o(b.codice, b.nome)).join('')}</optgroup>`).join('');
     return {titolo: a ? 'Avviso' : 'Nuovo avviso',
-      corpo: `<label class="fld"><span>Testo <span class="conta" id="conta">${a ? a.testo.length : 0}/280</span></span><textarea data-k="testo" maxlength="280" placeholder="Es. Domenica dalle 8 alle 9 aggiorno Barista Flow: se si ricarica da solo, è normale.">${esc(a ? a.testo : '')}</textarea></label>
+      corpo: `<label class="fld"><span>Testo <span class="conta" id="conta">${a ? a.testo.length : 0}/280</span></span><textarea data-k="testo" maxlength="280" placeholder="Es. Domenica dalle 8 alle 9 aggiorno l’app: se si ricarica da sola, è normale.">${esc(a ? a.testo : '')}</textarea></label>
         <label class="fld"><span>A chi</span><select data-k="a">${opz}</select></label>
         <div class="g2"><label class="fld"><span>Dal</span><input type="date" data-k="dal" value="${esc(a ? a.dal : ST.oggi)}"></label><label class="fld"><span>Al (facoltativo)</span><input type="date" data-k="al" value="${esc(a ? a.al : '')}"></label></div>
         <label class="chk"><input type="checkbox" data-k="importante"${a && a.importante ? ' checked' : ''}><span>Importante: si vede in rosso</span></label>
@@ -1002,18 +1150,21 @@ const FOGLI = {
   cliente: s => {
     const b = ST.bar.find(x => x.codice === s.codice);
     if (!b) return null;
+    const A = appB(b), bf = A.k === 'baristaflow';
+    if (!bf && UI.sub === 'claude') UI.sub = 'abbonamento';   // Claude c'è solo nei bar
     const t = (v, txt) => `<button type="button" data-act="sub" data-v="${v}" aria-pressed="${UI.sub === v}">${txt}</button>`;
     const nInt = ST.interventi.filter(x => x.codice === b.codice && x.stato === 'da fatturare').length;
     const corpo = {abbonamento: subAbbonamento, interventi: subInterventi, cliente: subCliente, claude: subClaude}[UI.sub] || subAbbonamento;
-    return {titolo: b.nome || 'Cliente', tabs: `<div class="seg">${t('abbonamento', 'Abbonamento')}${t('interventi', 'Interventi' + (nInt ? ` · ${nInt}` : ''))}${t('cliente', 'Cliente')}${t('claude', 'Claude')}</div>`,
+    return {titolo: b.nome || 'Cliente', tabs: `<p class="sh-app">${A.marchio}<span>${esc(A.nome)} · <b>${esc(b.codice)}</b></span></p><div class="seg">${t('abbonamento', 'Abbonamento')}${t('interventi', 'Interventi' + (nInt ? ` · ${nInt}` : ''))}${t('cliente', 'Cliente')}${bf ? t('claude', 'Claude') : ''}</div>`,
       corpo: (s.appena ? `<p class="ok-banner">${I.check}Cliente aggiunto: manda codice e indirizzo.</p>` : '') + corpo(b)};
   }
 };
 function subAbbonamento(b) {
   const s = abb(b), pag = ST.pagamenti.filter(p => p.codice === b.codice), tot = pag.reduce((t, p) => t + p.importo, 0), f = UI.form && UI.form.tipo === 'pagamento' ? UI.form : null;
-  const modi = {automatico: 'Automatico', attivo: 'Attivo', limitato: 'Limitato', sospeso: 'Sospeso'};
+  const modi = {automatico: 'Automatico', attivo: 'Attivo', limitato: 'Limitato', sospeso: 'Sospeso'}, A = appB(b), bf = A.k === 'baristaflow';
   const spiega = {automatico: `Segue l’abbonamento: promemoria ${ST.imp.preavviso} giorni prima, ${ST.imp.limitaDopo ? `limitato dopo ${ST.imp.limitaDopo} giorni di ritardo` : 'mai limitato da solo'}, ${ST.imp.sospendiDopo ? `in sola lettura dopo ${ST.imp.sospendiDopo}` : 'mai in sola lettura da solo'}.`,
-    attivo: 'Sempre attivo, anche se è in ritardo.', limitato: 'L’app funziona, ma senza lettura con Claude né fatture dalla posta.', sospeso: 'L’app va in sola lettura: il bar vede ed esporta i suoi dati, ma non ne registra di nuovi.'};
+    attivo: 'Sempre attivo, anche se è in ritardo.', limitato: bf ? 'L’app funziona, ma senza lettura con Claude né fatture dalla posta.' : `In ${A.nome} ${A.limitato}.`,
+    sospeso: `L’app va in sola lettura: ${A.uno === 'bar' ? 'il bar vede' : 'l’' + A.uno + ' vede'} ed esporta i suoi dati, ma non ne registra di nuovi.`};
   const modulo = f ? modPagamento(b, f) : '';
   return `<section class="stato ${s.cls}"><b class="t">${esc(s.t)}</b>${s.righe.map(r => `<p>${esc(r)}</p>`).join('')}<p class="piano">${esc(pianoTesto(b))}${b.piano ? ` · dal ${esc(data(b.inizio, true))}` : ''}${b.prova ? ` · gratis fino al ${esc(data(b.prova))}` : ''}</p>
       ${b.piano && !f ? `<button type="button" class="btn pri w" data-act="nuovo-pagamento">${I.plus}Registra un pagamento</button>` : ''}</section>
@@ -1021,7 +1172,7 @@ function subAbbonamento(b) {
     <section class="card"><h3>Servizio</h3>${seg('modo', modi, b.abb.modo).replace(/data-act="seg"/g, 'data-act="modo"')}<p class="spieg">${esc(spiega[b.abb.modo])}</p></section>
     <section class="card" id="piano"><h3>Abbonamento</h3>
       <div class="fld"><span>Piano</span>${seg('pi.piano', {'': 'Nessuno', mensile: 'Mensile', trimestrale: 'Trim.', semestrale: 'Sem.', annuale: 'Annuale'}, b.piano)}</div>
-      <div class="fld"><span>Assistente</span>${seg('pi.assistente', {no: 'Solo gestionale', si: 'Con assistente'}, b.assistente ? 'si' : 'no')}</div>
+      ${bf ? `<div class="fld"><span>Assistente</span>${seg('pi.assistente', {no: 'Solo gestionale', si: 'Con assistente'}, b.assistente ? 'si' : 'no')}</div>` : ''}
       <div class="g2"><label class="fld"><span>Canone (€)</span><input type="text" inputmode="decimal" data-k="pi.canone" value="${b.canone ? esc(euro2(b.canone)) : ''}" autocomplete="off"></label>
         <label class="fld"><span>Inizio</span><input type="date" data-k="pi.inizio" value="${esc(b.inizio)}"></label></div>
       <label class="fld"><span>Gratis fino al</span><input type="date" data-k="pi.prova" value="${esc(b.prova)}"></label>
@@ -1060,20 +1211,20 @@ function subInterventi(b) {
       : (modulo ? '' : '<p class="empty">Nessun intervento. Qui segni manutenzioni, installazioni e servizi extra da fatturare.</p>')}`;
 }
 function subCliente(b) {
-  const ind = ST.imp.indirizzo, cf = UI.conferma, wa = 'https://wa.me/?text=' + encodeURIComponent(messaggio(b));
-  const v = b.visto && b.visto.t ? (Date.now() - b.visto.t > 7 * 864e5 ? `Non si collega da ${Math.floor((Date.now() - b.visto.t) / 864e5)} giorni (ultima volta ${quando(b.visto.t)})` : `Collegato ${quando(b.visto.t)}`) + (b.visto.v ? ` · versione ${b.visto.v}` : '') : 'Il suo Barista Flow non si è ancora collegato';
-  const confBox = cf === 'codice' ? `<div class="conf"><p><b>Nuovo codice?</b> Quello attuale smette subito di funzionare: andrà scritto il nuovo nel Barista Flow del bar. Abbonamento, pagamenti e letture restano.</p><div class="acts"><button type="button" class="btn" data-act="annulla">Annulla</button><button type="button" class="btn pri" data-act="cambia-codice">Cambia codice</button></div></div>`
-    : cf === 'elimina' ? `<div class="conf"><p><b>Eliminare ${esc(b.nome || 'questo cliente')}?</b> Sparisce dal foglio «Bar» e il suo codice smette di funzionare. Se ora è limitato o sospeso, la sua app resta così; altrimenti resta libera, senza lettura con Claude. Pagamenti, interventi e letture restano nei loro fogli.</p><div class="acts"><button type="button" class="btn" data-act="annulla">Annulla</button><button type="button" class="btn dan" data-act="elimina">Elimina</button></div></div>` : '';
+  const ind = ST.imp.indirizzo, cf = UI.conferma, wa = 'https://wa.me/?text=' + encodeURIComponent(messaggio(b)), A = appB(b);
+  const v = b.visto && b.visto.t ? (Date.now() - b.visto.t > 7 * 864e5 ? `Non si collega da ${Math.floor((Date.now() - b.visto.t) / 864e5)} giorni (ultima volta ${quando(b.visto.t)})` : `Collegato ${quando(b.visto.t)}`) + (b.visto.v ? ` · versione ${b.visto.v}` : '') : `Il suo ${A.nome} non si è ancora collegato`;
+  const confBox = cf === 'codice' ? `<div class="conf"><p><b>Nuovo codice?</b> Quello attuale smette subito di funzionare: andrà scritto il nuovo nell’app ${esc(A.di)}. Abbonamento, pagamenti e letture restano.</p><div class="acts"><button type="button" class="btn" data-act="annulla">Annulla</button><button type="button" class="btn pri" data-act="cambia-codice">Cambia codice</button></div></div>`
+    : cf === 'elimina' ? `<div class="conf"><p><b>Eliminare ${esc(b.nome || 'questo cliente')}?</b> Sparisce dal foglio «Bar» e il suo codice smette di funzionare. Se ora è limitato o sospeso, la sua app resta così; altrimenti resta libera${A.k === 'baristaflow' ? ', senza lettura con Claude' : ''}. Pagamenti, interventi e letture restano nei loro fogli.</p><div class="acts"><button type="button" class="btn" data-act="annulla">Annulla</button><button type="button" class="btn dan" data-act="elimina">Elimina</button></div></div>` : '';
   return `<section class="card conn">
-      <div class="kv"><span>Codice del bar</span><div class="val"><b class="code">${esc(b.codice)}</b><button type="button" class="btn icon" data-act="copia" data-v="${esc(b.codice)}" aria-label="Copia il codice">${I.copy}</button></div></div>
+      <div class="kv"><span>${esc(A.codice)}</span><div class="val"><b class="code">${esc(b.codice)}</b><button type="button" class="btn icon" data-act="copia" data-v="${esc(b.codice)}" aria-label="Copia il codice">${I.copy}</button></div></div>
       ${ind ? `<div class="kv"><span>Indirizzo del servizio</span><div class="val"><span class="url">${esc(ind)}</span><button type="button" class="btn icon" data-act="copia" data-v="${esc(ind)}" aria-label="Copia l’indirizzo">${I.copy}</button></div></div>
         <div class="acts"><a class="btn pri" href="${esc(wa)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a><button type="button" class="btn" data-act="copia-msg">${I.copy}Copia il messaggio</button></div>`
-      : `<p class="muted">Per mandarli al bar serve anche l’indirizzo del ponte.</p><button type="button" class="btn pri w" data-act="indirizzo">Incolla l’indirizzo</button>`}
-      <p class="hint" style="margin:12px 0 0">Nel Barista Flow del bar: Impostazioni → Servizio e collegamenti → Attiva il servizio. ${esc(v)}.</p></section>
+      : `<p class="muted">Per mandarli ${esc(A.al)} serve anche l’indirizzo del servizio.</p><button type="button" class="btn pri w" data-act="indirizzo">Incolla l’indirizzo</button>`}
+      <p class="hint" style="margin:12px 0 0">In ${esc(A.nome)}: ${esc(A.dove)}. ${esc(v)}.</p></section>
     <section class="card" id="ana"><h3>Anagrafica</h3>
-      ${b.dalBar && b.dalBar.il ? `<p class="hint">Dati mandati dal bar ${esc(quando(Date.parse(b.dalBar.il)))}: i campi vuoti si riempiono da soli, quelli diversi te li propongo qui sotto.</p>` : ''}
+      ${b.dalBar && b.dalBar.il ? `<p class="hint">Dati mandati ${esc(A.dal)} ${esc(quando(Date.parse(b.dalBar.il)))}: i campi vuoti si riempiono da soli, quelli diversi te li propongo qui sotto.</p>` : ''}
       ${b.telefono || b.email ? `<div class="contatti">${b.telefono ? `<a class="btn sm" href="tel:${esc(b.telefono.replace(/[^+0-9]/g, ''))}">${I.tel}${esc(b.telefono)}</a>` : ''}${b.email ? `<a class="btn sm" href="mailto:${esc(b.email)}">${I.mail}Email</a>` : ''}</div>` : ''}
-      <label class="fld"><span>Nome del bar</span><input type="text" data-k="an.nome" maxlength="80" value="${esc(b.nome)}" autocomplete="off"></label>${notaDalBar(b, 'nome')}
+      <label class="fld"><span>${esc(A.nomeCampo)}</span><input type="text" data-k="an.nome" maxlength="80" value="${esc(b.nome)}" autocomplete="off"></label>${notaDalBar(b, 'nome')}
       <label class="fld"><span>Ragione sociale</span><input type="text" data-k="an.ragione" maxlength="120" value="${esc(b.ragione)}" autocomplete="off"></label>${notaDalBar(b, 'ragione')}
       <div class="g2"><label class="fld"><span>Partita IVA</span><input type="text" inputmode="numeric" data-k="an.piva" maxlength="20" value="${esc(b.piva)}" autocomplete="off"></label>
         <label class="fld"><span>Referente</span><input type="text" data-k="an.referente" maxlength="80" value="${esc(b.referente)}" autocomplete="off"></label></div>${notaDalBar(b, 'piva')}${notaDalBar(b, 'referente')}
@@ -1123,8 +1274,10 @@ function lettureBar(codice) {
   if (!UI.lett || UI.lett.codice !== codice) return '<p class="load" style="margin:16px 0">Carico le letture…</p>';
   return UI.lett.items.length ? righeLetture(UI.lett.items, false) : '<p class="empty">Ancora nessuna lettura per questo bar.</p>';
 }
-function messaggio(b) {
-  return ['Barista Flow · Attivazione del servizio', 'In Barista Flow apri Impostazioni → Servizio e collegamenti → Attiva il servizio e scrivi:', '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', 'Codice del bar:', b.codice, '', 'Il codice vale solo per il tuo bar: non condividerlo.'].join('\n');
+function messaggio(b) {   // il messaggio per attivare l'app del cliente: indirizzo e codice, con dove si scrivono
+  const A = appB(b);
+  if (A.k === 'baristaflow') return ['Barista Flow · Attivazione del servizio', 'In Barista Flow apri Impostazioni → Servizio e collegamenti → Attiva il servizio e scrivi:', '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', 'Codice del bar:', b.codice, '', 'Il codice vale solo per il tuo bar: non condividerlo.'].join('\n');
+  return [`${A.nome} · Attivazione del servizio`, `In ${A.nome} apri ${A.dove} e scrivi:`, '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', A.codice + ':', b.codice, '', `Il codice vale solo per la tua ${A.uno}: non condividerlo.`].join('\n');
 }
 async function copia(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* nella pagina di Google a volte non si può: si prova alla vecchia maniera */ }
@@ -1155,7 +1308,7 @@ const CAMPI_BAR = {nome: 'Nome del bar', ragione: 'Ragione sociale', piva: 'Part
 const normaBar = (k, v) => { v = String(v || '').trim(); return k === 'telefono' ? v.replace(/[^+0-9]/g, '') : k === 'piva' ? v.replace(/\s/g, '').toUpperCase() : v.toLowerCase().replace(/\s+/g, ' '); };
 const daBar = (b, k) => { const d = b.dalBar, v = d && d.dati[k]; return v && normaBar(k, v) !== normaBar(k, b[k]) && normaBar(k, v) !== normaBar(k, d.tieni[k]) ? v : ''; };
 const diversiDalBar = b => Object.keys(CAMPI_BAR).filter(k => daBar(b, k));
-const notaDalBar = (b, k) => { const v = daBar(b, k); return v ? `<div class="dalbar" data-dalbar="${k}"><span>${esc(CAMPI_BAR[k])} dal bar: <b>${esc(v)}</b></span><span class="acts"><button type="button" class="btn sm" data-act="usa-dal-bar" data-k="${k}">Usa</button><button type="button" class="btn sm" data-act="tieni-mio" data-k="${k}">Tieni il mio</button></span></div>` : ''; };
+const notaDalBar = (b, k) => { const v = daBar(b, k), A = appB(b); return v ? `<div class="dalbar" data-dalbar="${k}"><span>${esc(k === 'nome' ? A.nomeCampo : CAMPI_BAR[k])} ${esc(A.dal)}: <b>${esc(v)}</b></span><span class="acts"><button type="button" class="btn sm" data-act="usa-dal-bar" data-k="${k}">Usa</button><button type="button" class="btn sm" data-act="tieni-mio" data-k="${k}">Tieni il mio</button></span></div>` : ''; };
 const campi = b => ({codice: b.codice, nome: b.nome, tetto: b.tetto || '', note: b.note, ragione: b.ragione, piva: b.piva, referente: b.referente, telefono: b.telefono, email: b.email, indirizzo: b.indirizzo, piano: b.piano, canone: b.canone || '', inizio: b.inizio, prova: b.prova, assistente: b.assistente ? 'si' : 'no'});
 const svuota = pre => { for (const k of Object.keys(UI.bozza)) if (k.startsWith(pre + '.')) delete UI.bozza[k]; };
 
@@ -1193,14 +1346,19 @@ const AZ = {
   },
   tab: el => { UI.tab = el.dataset.v; render(); window.scrollTo({top: 0}); },
   filtro: el => { UI.filtro = el.dataset.v; render(); },
+  'filtro-app': el => { UI.app = el.dataset.v; render(); },
+  'vai-seguire': () => { UI.tab = 'clienti'; UI.filtro = 'seguire'; UI.app = ''; render(); window.scrollTo({top: 0}); },
+  app: el => apri({tipo: 'app', k: el.dataset.v}),
+  'seg-app': el => { UI.bozza.prodotto = el.dataset.v; renderSheet(); },
+  tema: el => { const t = TEMI[el.dataset.v] ? el.dataset.v : 'dark'; try { localStorage.setItem('cosmos-tema', t); } catch (e) { /* solo per questa volta */ } applicaTema(t); render(); },
   fLett: el => { UI.fLett = el.dataset.v; render(); },
   claudeVista: el => { UI.claude = ['assistente', 'fatture'].includes(el.dataset.v) ? el.dataset.v : 'letture'; render(); },
   'vai-cfg': () => { UI.tab = 'impostazioni'; render(); requestAnimationFrame(() => { const f = document.querySelector("[data-k='cl.tettoAiuto']"); if (f) { f.scrollIntoView({block: 'center'}); f.focus({preventScroll: true}); } }); },
   aggiorna: async el => { el.classList.add('busy'); await fai(null, 'stato'); el.classList.remove('busy'); if (UI.sheet && UI.sheet.tipo === 'cliente' && UI.sub === 'claude') caricaLetture(UI.sheet.codice); },
   chiave: () => apri({tipo: 'chiave'}),
   indirizzo: () => apri({tipo: 'indirizzo'}),
-  nuovo: () => apri({tipo: 'nuovo'}),
-  avviso: el => apri({tipo: 'avviso', id: el.dataset.id || ''}),
+  nuovo: el => apri({tipo: 'nuovo', prodotto: (el && el.dataset.v) || ''}),
+  avviso: el => apri({tipo: 'avviso', id: el.dataset.id || '', a: el.dataset.a || ''}),
   apri: el => { UI.lett = null; UI.sub = el.dataset.sub || 'abbonamento'; apri({tipo: 'cliente', codice: el.dataset.c}); if (UI.sub === 'claude') caricaLetture(el.dataset.c); },
   sub: el => { UI.sub = el.dataset.v; UI.form = null; UI.conferma = null; renderSheet(); $('#sheet .sh-body').scrollTop = 0; if (UI.sub === 'claude') caricaLetture(UI.sheet.codice); },
   chiudi: () => chiudi(),
@@ -1230,7 +1388,8 @@ const AZ = {
     const b = cliente(), m = el.dataset.v;
     if (m === b.abb.modo) return;
     const r = await fai(el, 'servizio', {codice: b.codice, modo: m});
-    if (r && r.ok) toast({automatico: 'Il servizio segue l’abbonamento.', attivo: 'Sempre attivo.', limitato: 'Limitato: niente lettura con Claude né fatture dalla posta.', sospeso: 'Sospeso: l’app del bar va in sola lettura.'}[m]);
+    const A = appB(b);
+    if (r && r.ok) toast({automatico: 'Il servizio segue l’abbonamento.', attivo: 'Sempre attivo.', limitato: A.k === 'baristaflow' ? 'Limitato: niente lettura con Claude né fatture dalla posta.' : `Limitato: in ${A.nome} compare l’avviso rosso.`, sospeso: `Sospeso: l’app ${A.di} va in sola lettura.`}[m]);
   },
   'salva-piano': async el => {
     const b = cliente(), v = valori($('#piano'), 'pi');
@@ -1247,7 +1406,7 @@ const AZ = {
     const b = cliente(), k = el.dataset.k, v = b.dalBar && b.dalBar.dati[k];
     if (!v) return;
     const r = await fai(el, 'cliente', {...campi(b), ...valori($('#ana'), 'an'), [k]: v}, $('#an-err'));
-    if (r && r.ok) { svuota('an'); toast('Preso dal bar.'); }
+    if (r && r.ok) { svuota('an'); toast(`Preso ${appB(b).dal}.`); }
   },
   'tieni-mio': async el => {
     const b = cliente(), r = await fai(el, 'tieni-dal-bar', {codice: b.codice, campo: el.dataset.k}, $('#an-err'));
@@ -1281,8 +1440,10 @@ const AZ = {
     if (r && r.ok) { UI.form = null; svuota('in'); renderSheet(); toast('Intervento tolto.'); }
   },
   'salva-avviso': async el => {
-    const v = valori($('#sheet')), r = await fai(el, 'avviso', {...v, id: UI.sheet.id || ''}, $('#ferr'));
-    if (r && r.ok) { const nuovo = !UI.sheet.id; chiudi(); toast(nuovo ? 'Avviso pubblicato: i bar lo vedono alla prossima apertura.' : 'Avviso salvato.'); }
+    const v = valori($('#sheet'));
+    if (/^tutti:/.test(v.a || '')) { v.app = v.a.slice(6); v.a = 'tutti'; }   // i clienti di un'app, o di tutte
+    const r = await fai(el, 'avviso', {...v, id: UI.sheet.id || ''}, $('#ferr'));
+    if (r && r.ok) { const nuovo = !UI.sheet.id; chiudi(); toast(nuovo ? 'Avviso pubblicato: i clienti lo vedono alla prossima apertura.' : 'Avviso salvato.'); }
   },
   'togli-avviso': async el => {
     const r = await fai(el, 'togli-avviso', {id: UI.sheet.id}, $('#ferr'));
@@ -1369,6 +1530,8 @@ function guasto(titolo, msg, e) {
     <p class="hint">Ricarica la pagina; se si ripete, manda una foto di questa schermata.</p></div>`;
 }
 window.__parte = 2;
+applicaTema(temaScelto());   // anche il colore della barra del telefono
+if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { if (temaScelto() === 'auto') applicaTema('auto'); }); }
 const DAL_LINK = APP ? letturaAbbina(location.hash) : null;
 if (DAL_LINK) history.replaceState(null, '', location.pathname + location.search);   // il codice non resta nell'indirizzo
 try {
