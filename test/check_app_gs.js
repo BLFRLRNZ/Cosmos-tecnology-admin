@@ -20,7 +20,13 @@ const av0 = F.app.getActiveSpreadsheet().insertSheet('Avvisi');
 av0.appendRow(['ID', 'Testo', 'A chi', 'Dal', 'Al', 'Importante', 'Creato']);
 av0.appendRow(['A-VECCHIO', 'Domenica aggiorno Barista Flow', 'tutti', "'2026-12-01", '', false, "'2026-12-01"]);
 let adesso = Date.parse('2026-12-12T10:00:00+01:00');
-const s = crea(src, {now: () => adesso, SpreadsheetApp: F.app, attivo: () => OWNER, email: OWNER});
+const chiamate = [];   // l'API di Claude finta: risponde un testo e si segna cosa le arriva
+const UrlFetchApp = {fetch: (url, o) => {
+  const body = JSON.parse(o.payload); chiamate.push(body);
+  return {getResponseCode: () => 200, getContentText: () => JSON.stringify({id: 'msg_1', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn',
+    content: [{type: 'text', text: 'In magazzino ci sono 40 sacchi.'}], usage: {input_tokens: 900, output_tokens: 40}})};
+}};
+const s = crea(src, {now: () => adesso, SpreadsheetApp: F.app, UrlFetchApp, attivo: () => OWNER, email: OWNER});
 s.props.set('CHIAVE_API', 'sk-ant-api03-prova-0123456789abcdefghij');
 const P = (a, d) => s.pannello(a, d || {});
 const get = q => JSON.parse(s.doGet({parameter: q}).t);
@@ -39,7 +45,7 @@ const BF = r.codice;
 r = P('aggiungi', {nome: 'Edilizia Morabito', prodotto: 'atlas', piano: 'mensile', canone: '89', inizio: '2026-12-10', assistente: 'si'});
 const AT = r.codice;
 check(/^BF-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(BF) && /^AT-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(AT), `i codici cominciano con la sigla dell'app (${BF}, ${AT})`);
-check(riga(BF)[19] === 'baristaflow' && riga(AT)[19] === 'atlas' && riga(AT)[17] === 'no', 'nel foglio la colonna «App»; per Atlas niente assistente, anche se chiesto');
+check(riga(BF)[19] === 'baristaflow' && riga(AT)[19] === 'atlas' && riga(AT)[17] === 'sì', 'nel foglio la colonna «App»; Atlas con l\'assistente, come chiesto (dalla versione 18)');
 r = P('aggiungi', {nome: 'Strano', prodotto: 'tostapane'});
 check(r.ok === false && /app del cliente/.test(r.messaggio), 'un\'app che non c\'è si rifiuta');
 r = P('aggiungi', {prodotto: 'atlas'});
@@ -47,13 +53,14 @@ check(r.ok === false && /nome del cliente/.test(r.messaggio), 'senza nome: per A
 
 // salvare la scheda non cambia l'app
 r = P('cliente', {codice: AT, nome: 'Edilizia Morabito srl', piano: 'mensile', canone: '89', inizio: '2026-12-10', prodotto: 'baristaflow', assistente: 'si'});
-check(r.ok && riga(AT)[19] === 'atlas' && riga(AT)[0] === 'Edilizia Morabito srl' && riga(AT)[17] === 'no', 'la scheda salvata: il nome cambia, l\'app resta Atlas (e senza assistente)');
+check(r.ok && riga(AT)[19] === 'atlas' && riga(AT)[0] === 'Edilizia Morabito srl' && riga(AT)[17] === 'sì', 'la scheda salvata: il nome cambia, l\'app resta Atlas (con l\'assistente)');
 
 // le richieste delle app: il codice vale solo nella sua
 let j = get({codice: AT, app: 'abc123', prodotto: 'atlas'});
-check(j.ok && j.cliente === 'Edilizia Morabito srl' && j.prodotto === 'atlas' && j.servizio && j.servizio.stato === 'attivo' && j.servizio.fase === 'ritardo' && Array.isArray(j.avvisi) && 'contatto' in j && j.versione === 17,
+check(j.ok && j.cliente === 'Edilizia Morabito srl' && j.prodotto === 'atlas' && j.servizio && j.servizio.stato === 'attivo' && j.servizio.fase === 'ritardo' && Array.isArray(j.avvisi) && 'contatto' in j && j.versione >= 17,
   `Atlas: abbonamento, avvisi, contatto e versione (${JSON.stringify(j).slice(0, 160)})`);
-check(!('tetto' in j) && !('assistente' in j) && !('lettura' in j) && !('fatture' in j), 'ad Atlas niente campi di Claude');
+check(!('tetto' in j) && !('lettura' in j) && !('fatture' in j) && !('chiusura' in j), 'ad Atlas niente letture con Claude né fatture');
+check(j.assistente === true && j.assistenteTetto > 0 && j.assistenteRimaste === j.assistenteTetto && j.aiuto === false, 'ad Atlas l\'assistente, con il tetto del mese (dalla versione 18)');
 check(j.servizio.entro === '2026-12-10' && j.servizio.sola === '2027-01-10', `ad Atlas anche il giorno della sola lettura, ${j.servizio.sola} (entro il 10 dicembre, sola lettura dopo 30 giorni)`);
 check(JSON.parse(s.props.get('visto|' + AT)).v === 'abc123', 'il ponte segna quando Atlas si è fatto vivo e con quale versione');
 j = get({codice: AT, app: '1'});
@@ -69,7 +76,24 @@ check(j.ok === false && j.errore === 'codice', 'un codice che non c\'è: errore 
 j = post({codice: AT, prodotto: 'atlas', cosa: 'lotto', foto: [{tipo: 'image/jpeg', dati: 'AAAA'}]});
 check(j.ok === false && j.errore === 'app', 'Claude non legge con il codice di Atlas');
 j = post({codice: AT, cosa: 'assistente', messaggi: [{role: 'user', content: 'ciao'}]});
-check(j.ok === false && j.errore === 'app', 'né l\'assistente');
+check(j.ok === false && j.errore === 'app', 'l\'assistente con il codice di Atlas ma da Barista Flow (senza l\'app): errore «app»');
+// l'assistente di Atlas (dalla versione 18): le regole di Atlas davanti, le domande contate nel mese dell'impresa
+j = post({codice: AT, prodotto: 'atlas', cosa: 'assistente', sistema: 'Oggi è sabato 12 dicembre 2026.', strumenti: [{name: 'giacenze', description: 'Le giacenze', input_schema: {type: 'object', properties: {}}}],
+  messaggi: [{role: 'user', content: 'Quanto cemento abbiamo?'}], domanda: true});
+let ch = chiamate[chiamate.length - 1];
+check(j.ok && j.contenuto[0].text === 'In magazzino ci sono 40 sacchi.' && j.rimaste === j.tetto - 1, 'Atlas chiede all\'assistente: risponde, e resta una domanda in meno');
+check(/assistente di Atlas/.test(ch.system[0].text) && !/Barista Flow/.test(ch.system[0].text) && ch.system[1].text.startsWith('Oggi è') && ch.tools[0].name === 'giacenze', 'a Claude le regole di Atlas, poi le istruzioni e gli strumenti dell\'app');
+check(get({codice: AT, app: '1', prodotto: 'atlas'}).assistenteRimaste === j.tetto - 1, 'Atlas sa quante richieste gli restano');
+j = post({codice: BF, prodotto: 'atlas', cosa: 'assistente', messaggi: [{role: 'user', content: 'ciao'}]});
+check(j.ok === false && j.errore === 'app', 'il codice di un bar non usa l\'assistente da Atlas');
+r = P('cliente', {codice: AT, nome: 'Edilizia Morabito srl', piano: 'mensile', canone: '89', inizio: '2026-12-10', assistente: 'no'});
+j = post({codice: AT, prodotto: 'atlas', cosa: 'assistente', messaggi: [{role: 'user', content: 'ciao'}]});
+let g = get({codice: AT, app: '1', prodotto: 'atlas'});
+check(j.ok === false && j.errore === 'piano' && g.assistente === false && g.aiuto === true, 'senza l\'assistente nel piano: niente assistente, c\'è la chat Aiuto');
+j = post({codice: AT, prodotto: 'atlas', cosa: 'assistente', modo: 'aiuto', sistema: 'Guida di Atlas', strumenti: [], messaggi: [{role: 'user', content: 'Come registro un DDT?'}], domanda: true});
+ch = chiamate[chiamate.length - 1];
+check(j.ok && /chat Aiuto di Atlas/.test(ch.system[0].text) && !ch.tools, 'la chat Aiuto di Atlas: le sue regole, senza strumenti');
+P('cliente', {codice: AT, nome: 'Edilizia Morabito srl', piano: 'mensile', canone: '89', inizio: '2026-12-10', assistente: 'si'});
 
 // gli avvisi per app
 r = P('avviso', {testo: 'Nuova versione di Atlas', a: 'tutti', app: 'atlas'});

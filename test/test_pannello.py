@@ -384,18 +384,22 @@ try:
         pg.click("#le-app [data-act=app][data-v=atlas]"); pg.wait_for_timeout(150)
         check(testo(pg, "#sheet .sh-head h2") == "Atlas" and "Ancora nessun cliente di Atlas." in testo(pg, "#sheet") and "AT-" in testo(pg, "#sheet .hint"), "dalla casa si apre Atlas: ancora senza clienti, i codici cominciano con AT-")
         pg.click("#sheet [data-act=nuovo][data-v=atlas]")
-        check(pg.locator("#sheet [data-seg=prodotto] [aria-pressed=true]").inner_text() == "Atlas" and pg.locator("#sheet [data-seg=assistente]").count() == 0 and "Nome dell’impresa" in testo(pg, "#sheet"),
-              "Nuovo cliente da Atlas: l’app è già Atlas, il nome è dell’impresa, niente assistente")
-        pg.fill("#sheet [data-k=nome]", "Edil Sud"); pg.fill("#sheet [data-k=canone]", "59"); clic(pg, "[data-act=crea-cliente]")
+        check(pg.locator("#sheet [data-seg=prodotto] [aria-pressed=true]").inner_text() == "Atlas" and pg.locator("#sheet [data-seg=assistente]").count() == 1 and "Nome dell’impresa" in testo(pg, "#sheet") and "a voce dal cantiere" in testo(pg, "#sheet"),
+              "Nuovo cliente da Atlas: l’app è già Atlas, il nome è dell’impresa, e si può dare l’assistente (ponte 18)")
+        pg.fill("#sheet [data-k=nome]", "Edil Sud"); pg.fill("#sheet [data-k=canone]", "59"); pg.click("#sheet [data-seg=assistente] [data-v=si]"); clic(pg, "[data-act=crea-cliente]")
         codeA = pg.locator("#sheet .code").inner_text()
-        check(re.fullmatch(r"AT-[A-Z2-9]{4}-[A-Z2-9]{4}", codeA) is not None and riga_bar(codeA)[19] == "atlas" and "Atlas" in testo(pg, "#sheet .sh-app") and pg.locator("#sheet [data-act=sub][data-v=claude]").count() == 0,
-              f"creata l’impresa ({codeA}): un codice di Atlas, e nella scheda niente Claude")
+        check(re.fullmatch(r"AT-[A-Z2-9]{4}-[A-Z2-9]{4}", codeA) is not None and riga_bar(codeA)[19] == "atlas" and riga_bar(codeA)[17] == "sì" and "Atlas" in testo(pg, "#sheet .sh-app"),
+              f"creata l’impresa ({codeA}): un codice di Atlas, con l’assistente")
         msg = unquote(pg.locator("#sheet a.btn[href^='https://wa.me/']").get_attribute("href").split("text=", 1)[1])
-        check(msg.startswith("Atlas · Attivazione del servizio") and "Impostazioni → Servizio → Attiva il servizio" in msg and IND in msg and "Codice dell’impresa:\n" + codeA in msg, "il messaggio per l’impresa: dove si scrive in Atlas, indirizzo e codice")
+        check(msg.startswith("Atlas · Attivazione del servizio\nL’app: https://blfrlrnz.github.io/Atlas/") and "Impostazioni → Servizio → Attiva il servizio" in msg and IND in msg and "Codice dell’impresa:\n" + codeA in msg, "il messaggio per l’impresa: dove si apre Atlas, dove si scrive, indirizzo e codice")
+        pg.click("#sheet [data-act=sub][data-v=claude]")
+        check(pg.locator("#sheet #ass-bar").count() == 1 and pg.locator("#sheet #mese-bar, #sheet #fatt-bar, #sheet #cl").count() == 0 and "Assistente, questo mese" in testo(pg, "#sheet") and "conferma dell’impresa" in testo(pg, "#sheet"),
+              "la scheda Claude di un’impresa: solo l’assistente (foto e fatture sono dei bar)")
+        pg.click("#sheet [data-act=sub][data-v=cliente]")
         pg.screenshot(path=str(DIR / "15_atlas_cliente.png"), style=SENZA_TOAST)
         atlas = lambda c: json.loads(urllib.request.urlopen(URL + "?codice=" + c + "&app=1.0&prodotto=atlas").read())
         r = atlas(codeA)
-        check(r["ok"] and r["prodotto"] == "atlas" and r["cliente"] == "Edil Sud" and r["servizio"]["primo"] and "lettura" not in r, "Atlas si collega con il suo codice: l’abbonamento, senza Claude")
+        check(r["ok"] and r["prodotto"] == "atlas" and r["cliente"] == "Edil Sud" and r["servizio"]["primo"] and "lettura" not in r and r["assistente"] is True, "Atlas si collega con il suo codice: l’abbonamento e l’assistente, senza le letture dei bar")
         check(bar_app(codeA).get("errore") == "app" and bar_app(codeA).get("app") == "Atlas" and atlas(cP).get("app") == "Barista Flow", "i codici valgono solo nella loro app, e l’errore dice di quale sono")
         pg.keyboard.press("Escape")
         pg.click(".tabs [data-v=clienti]")

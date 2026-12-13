@@ -50,12 +50,12 @@ var GIRI_AIUTO = 10;                                // chiamate a Claude per dom
 var MAX_AIUTO = 300000;                             // grandezza massima di una richiesta all'assistente (caratteri)
 var MAX_FATTURE = 3000;                             // controlli delle fatture al mese per bar, al massimo: non è un tetto del bar, solo una sicura
 var MAX_RICH_FATTURE = 400000;                      // grandezza massima di un controllo delle fatture (caratteri)
-var VERSIONE = 17;
+var VERSIONE = 18;
 var BASE = 1;   // permessi di Google e funzioni chiamate da fuori (menu, attivatori, pannello): una versione con BASE più alta si copia a mano
 
 /* le app della linea Cosmos: la chiave va nella colonna «App» del foglio «Bar» (vuota: Barista Flow, come i clienti di prima)
    e nelle richieste delle app (prodotto=…; Barista Flow non lo manda). sigla: l'inizio dei codici dei clienti */
-var PRODOTTI = {baristaflow: {nome: 'Barista Flow', sigla: 'BF', cliente: 'bar'}, atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa'}};
+var PRODOTTI = {baristaflow: {nome: 'Barista Flow', sigla: 'BF', cliente: 'bar', assistente: true}, atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true}};   // assistente: dalla versione 18 anche Atlas
 function prodotto_(x) { var k = String(x == null ? '' : x).trim().toLowerCase().replace(/[^a-z]/g, ''); return PRODOTTI[k] ? k : 'baristaflow'; }
 function prodottoValido_(x) { var k = String(x == null ? '' : x).trim().toLowerCase(); return PRODOTTI[k] ? k : ''; }
 var FOGLIO_BAR = 'Bar', FOGLIO_LETTURE = 'Letture', FOGLIO_PAGAMENTI = 'Pagamenti', FOGLIO_INTERVENTI = 'Interventi', FOGLIO_AVVISI = 'Avvisi';
@@ -103,10 +103,12 @@ function doGet(e) {
     var b = trovaBar(p.codice, p.prodotto);
     if (b.errore) return json(erroreBar_(b));
     visto_(b.codice, p.app);
-    if (b.prodotto !== 'baristaflow')   // le altre app: abbonamento, avvisi e contatto (Claude per ora è solo nei bar)
-      return json({ok: true, cliente: b.nome, bar: b.nome, prodotto: b.prodotto, versione: VERSIONE, servizio: perAltraApp_(b.abb), avvisi: avvisiPer_(b), contatto: imp_().contatto});
-    // l'assistente (dati e azioni) per i bar che lo hanno nel piano; agli altri la chat Aiuto, su come si usa l'app
+    // l'assistente (dati e azioni) per i clienti che lo hanno nel piano; agli altri la chat Aiuto, su come si usa l'app
     var att = b.abb.stato === 'attivo', ta = tettoAiuto_(), ts = tettoSoloAiuto_(), n = usoAiuto_(b.codice).n;
+    if (b.prodotto !== 'baristaflow')   // le altre app: abbonamento, avvisi, contatto e (dalla versione 18) l'assistente; letture e fatture sono dei bar
+      return json({ok: true, cliente: b.nome, bar: b.nome, prodotto: b.prodotto, versione: VERSIONE, servizio: perAltraApp_(b.abb), avvisi: avvisiPer_(b), contatto: imp_().contatto,
+        assistente: att && b.assistente && ta > 0, assistenteTetto: ta, assistenteRimaste: Math.max(0, ta - n),
+        aiuto: att && !b.assistente && ts > 0, aiutoTetto: ts, aiutoRimaste: Math.max(0, ts - n)});
     return json({ok: true, bar: b.nome, tetto: b.tetto, usate: b.usate, rimaste: Math.max(0, b.tetto - b.usate), versione: VERSIONE,
       lettura: att, servizio: perIlBar_(b.abb), avvisi: avvisiPer_(b), contatto: imp_().contatto,
       assistente: att && b.assistente && ta > 0, assistenteTetto: ta, assistenteRimaste: Math.max(0, ta - n),
@@ -123,7 +125,7 @@ function doPost(e) {
   try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}') || {}; } catch (err) { return json({ok: false, errore: 'richiesta'}); }
   if (p.cosa === 'abbina') return json(abbina_(p));         // l'app della console si collega con il codice di 6 cifre
   if (p.cosa === 'pannello') return json(pannelloApp_(p));  // l'app della console, già collegata: le stesse azioni del pannello
-  if (p.cosa === 'assistente') return json(assistente_(p)); // l'assistente dell'app del bar
+  if (p.cosa === 'assistente') return json(assistente_(p)); // l'assistente dell'app del cliente (Barista Flow, Atlas)
   if (p.cosa === 'fatture') return json(fatture_(p));       // il controllo delle fatture e il riordino degli articoli
   if (p.cosa === 'anagrafica') return json(anagraficaDalBar_(p));   // i dati con cui il bar si è registrato (dalla versione 16)
   return json(leggi(p));
@@ -223,7 +225,7 @@ function aggiornaPonte_() {
 }
 
 function leggi(p) {
-  var b = trovaBar(p.codice, 'baristaflow');   // Claude (letture, assistente, fatture) per ora è solo nei bar
+  var b = trovaBar(p.codice, 'baristaflow');   // le letture con Claude e le fatture sono solo dei bar (l'assistente, dalla 18, anche di Atlas)
   if (b.errore) return erroreBar_(b);
   if (b.abb.stato !== 'attivo') return {ok: false, errore: b.abb.stato};   // limitato o sospeso: niente lettura
   var foto = Array.isArray(p.foto) ? p.foto : [];
@@ -271,10 +273,33 @@ var REGOLE_SOLO_AIUTO = 'Sei la chat Aiuto di Barista Flow, il gestionale di un 
   'Non vedi i dati del bar e non puoi registrare o cambiare niente: se te lo chiedono, spiega dove farlo nell’app. Non inventare funzioni che ' +
   'la guida non descrive. Per tutto quello che non riguarda l’app rispondi con gentilezza che puoi aiutare solo con Barista Flow. Se non sai, ' +
   'suggerisci «Chiama l’assistenza» in Impostazioni → Aiuto.';
+// Atlas, il magazzino materiali dell'impresa edile (dalla versione 18): le stesse regole, per il suo lavoro
+var REGOLE_ATLAS = 'Sei l’assistente di Atlas, il gestionale del magazzino materiali di un’impresa edile: magazzini, officine e cantieri, ' +
+  'articoli e giacenze, DDT dei fornitori e DDT interni (consegne in cantiere, rientri, trasferimenti), inventari, fatture dei fornitori, consumi ' +
+  'delle commesse. Parli con chi lavora nell’impresa, dentro l’app, spesso a voce dal cantiere o dal magazzino. Rispondi in italiano, breve e ' +
+  'chiaro: si legge sul telefono e a volte si ascolta.\n' +
+  'Aiuti solo con l’app e con il lavoro del magazzino e dei cantieri (materiali, quantità, unità e conversioni, documenti di trasporto, ' +
+  'consumi). Per tutto il resto rispondi con gentilezza che puoi aiutare solo con queste cose.\n' +
+  'Per i dati dell’impresa usa gli strumenti dell’app: non inventare mai quantità, giacenze, numeri di documento, date, prezzi o nomi. Gli ' +
+  'strumenti che cambiano i dati preparano un riepilogo: la persona lo conferma con un tocco (o dicendo «sì»), e solo allora l’app lo applica. ' +
+  'Non dire mai che hai già registrato, cambiato o eliminato qualcosa: di’ cosa farai e chiedi conferma.\n' +
+  'Su sicurezza in cantiere, norme e obblighi di legge dai indicazioni generali e consiglia di sentire il responsabile o il consulente. Se non ' +
+  'sai, o l’app non lo fa, dillo e suggerisci «Chiama l’assistenza» in Impostazioni → Aiuto.';
+var REGOLE_SOLO_AIUTO_ATLAS = 'Sei la chat Aiuto di Atlas, il gestionale del magazzino materiali di un’impresa edile. Rispondi solo su come si ' +
+  'usa l’app, con la guida che segue: dove si trova una funzione, come si fa una cosa, passo per passo. Rispondi in italiano, breve e chiaro: si ' +
+  'legge sul telefono.\n' +
+  'Non vedi i dati dell’impresa e non puoi registrare o cambiare niente: se te lo chiedono, spiega dove farlo nell’app. Non inventare funzioni ' +
+  'che la guida non descrive. Per tutto quello che non riguarda l’app rispondi con gentilezza che puoi aiutare solo con Atlas. Se non sai, ' +
+  'suggerisci «Chiama l’assistenza» in Impostazioni → Aiuto.';
+function regole_(prodotto, soloAiuto) {
+  if (prodotto === 'atlas') return soloAiuto ? REGOLE_SOLO_AIUTO_ATLAS : REGOLE_ATLAS;
+  return soloAiuto ? REGOLE_SOLO_AIUTO : REGOLE_AIUTO;
+}
 var BLOCCHI_AIUTO = ['text', 'tool_use', 'tool_result'], PENSIERI = ['thinking', 'redacted_thinking'];   // il ragionamento di Claude: torna all'app e da lì, com'era, al giro dopo
 function assistente_(p) {
-  var b = trovaBar(p.codice, 'baristaflow');   // Claude (letture, assistente, fatture) per ora è solo nei bar
+  var b = trovaBar(p.codice, p.prodotto);   // Barista Flow non manda l'app; Atlas sì (dalla versione 18)
   if (b.errore) return erroreBar_(b);
+  if (!PRODOTTI[b.prodotto].assistente) return {ok: false, errore: 'app'};
   if (b.abb.stato !== 'attivo') return {ok: false, errore: b.abb.stato};   // limitato o sospeso: come la lettura
   var msg = Array.isArray(p.messaggi) ? p.messaggi : [], tools = Array.isArray(p.strumenti) ? p.strumenti : [], sis = typeof p.sistema === 'string' ? p.sistema : '';
   var soloAiuto = p.modo === 'aiuto';
@@ -285,7 +310,7 @@ function assistente_(p) {
   if ((domanda && u.n >= tetto) || u.chiamate >= tetto * GIRI_AIUTO) return {ok: false, errore: 'tetto', tetto: tetto, rimaste: Math.max(0, tetto - u.n)};
   // la cache dei prompt: strumenti, regole e guida sono uguali a ogni giro, e la conversazione cresce solo in fondo.
   // Il segno va sull'ultimo blocco delle istruzioni e sull'ultimo messaggio: il giro dopo rilegge tutto dalla cache.
-  var sistema = [{type: 'text', text: soloAiuto ? REGOLE_SOLO_AIUTO : REGOLE_AIUTO}].concat(sis ? [{type: 'text', text: sis}] : []);
+  var sistema = [{type: 'text', text: regole_(b.prodotto, soloAiuto)}].concat(sis ? [{type: 'text', text: sis}] : []);
   sistema[sistema.length - 1].cache_control = {type: 'ephemeral'};
   // max_tokens conta anche il ragionamento: con l'impegno medio ci vuole spazio, si paga solo quello che si usa
   var body = {model: c.modello, max_tokens: soloAiuto ? 4000 : 8000, system: sistema, messages: conCache_(msg), output_config: {effort: c.impegno}};
@@ -415,7 +440,7 @@ function schemaFatture_(modo, conTesto) {
   return {type: 'object', additionalProperties: false, required: ['documento', 'righe'], properties: {documento: doc, righe: {type: 'array', items: riga}}};
 }
 function fatture_(p) {
-  var b = trovaBar(p.codice, 'baristaflow');   // Claude (letture, assistente, fatture) per ora è solo nei bar
+  var b = trovaBar(p.codice, 'baristaflow');   // le letture con Claude e le fatture sono solo dei bar (l'assistente, dalla 18, anche di Atlas)
   if (b.errore) return erroreBar_(b);
   if (b.abb.stato !== 'attivo') return {ok: false, errore: b.abb.stato};   // limitato o sospeso: come la lettura
   var modo = ['righe', 'pdf', 'riordino'].indexOf(p.modo) >= 0 ? p.modo : '', art = Array.isArray(p.articoli) ? p.articoli : [];
@@ -1009,7 +1034,7 @@ function datiCliente_(d, nuovo) {   // i campi del cliente controllati; {errore}
   if (x.piano && !(x.canone > 0)) return {errore: 'Con un piano serve il canone, in euro.'};
   if (x.piano && !x.inizio) x.inizio = oggi_();
   if (!x.piano) x.canone = 0;
-  if (x.prodotto !== 'baristaflow') x.assistente = false;   // l'assistente c'è solo in Barista Flow
+  if (!PRODOTTI[x.prodotto].assistente) x.assistente = false;   // l'assistente: Barista Flow e, dalla versione 18, Atlas
   return x;
 }
 function aggiungiBar_(d) {
@@ -2364,7 +2389,7 @@ var PANNELLO = [
 "   le virgolette di un attributo, e nelle regex le due barre si scrivono \\/{2}. La prova è test/check_pagina_google.js. */",
 "window.__parte = 1;   // per il guardiano: lo script è partito",
 "let ST = /*STATO*/null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte",
-"const ULTIMO = 17;   // l'ultima versione del ponte pubblicata con questa console",
+"const ULTIMO = 18;   // l'ultima versione del ponte pubblicata con questa console",
 "const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)",
 "const UI = {tab: 'app', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};",
 "",
@@ -2436,11 +2461,12 @@ var PANNELLO = [
 "  baristaflow: {nome: 'Barista Flow', sito: 'https://blfrlrnz.github.io/BaristaFlow/', cosa: 'Il gestionale del bar: magazzino, produzione, lotti, HACCP',",
 "    uno: 'bar', al: 'al bar', di: 'del bar', dal: 'dal bar', tutti: 'Tutti i bar', nomeCampo: 'Nome del bar', esempio: 'Es. Bar Centrale', codice: 'Codice del bar',",
 "    dove: 'Impostazioni → Servizio e collegamenti → Attiva il servizio', limitato: 'niente lettura con Claude né fatture dalla posta'},",
-"  atlas: {nome: 'Atlas', sito: '', cosa: 'Il magazzino materiali dell’impresa edile: magazzino, officine e cantieri',",
+"  atlas: {nome: 'Atlas', sito: 'https://blfrlrnz.github.io/Atlas/', cosa: 'Il magazzino materiali dell’impresa edile: magazzino, officine e cantieri',",
 "    uno: 'impresa', al: 'all’impresa', di: 'dell’impresa', dal: 'dall’impresa', tutti: 'Tutte le imprese', nomeCampo: 'Nome dell’impresa', esempio: 'Es. Edilizia Rossi', codice: 'Codice dell’impresa',",
 "    dove: 'Impostazioni → Servizio → Attiva il servizio', limitato: 'l’app funziona, con l’avviso rosso in Oggi'}",
 "};",
 "const chiaviApp = () => Object.keys(ST && ST.prodotti ? ST.prodotti : {baristaflow: 1});   // le app che il ponte conosce: uno di prima della 17 solo Barista Flow",
+"const conAss = k => (k || 'baristaflow') === 'baristaflow' || !!(ST && ST.prodotti && ST.prodotti[k] && ST.prodotti[k].assistente);   // l'assistente: i bar, e Atlas dal ponte 18",
 "function appDi(k) {",
 "  const a = APPS[k], n = (ST && ST.prodotti && ST.prodotti[k] && ST.prodotti[k].nome) || (a && a.nome) || 'App';",
 "  return Object.assign({uno: 'cliente', al: 'al cliente', di: 'del cliente', dal: 'dal cliente', tutti: 'Tutti i clienti', nomeCampo: 'Nome del cliente', esempio: '', codice: 'Codice del cliente',",
@@ -2681,7 +2707,7 @@ var PANNELLO = [
 "  r.righe = r.righe.filter(Boolean);",
 "  return r;",
 "}",
-"const pianoTesto = b => (b.piano ? `${PIANI[b.piano][0]} · ${euro(b.canone)}` : 'Senza abbonamento') + (b.assistente && diApp(b, 'baristaflow') ? ' · con assistente' : '');",
+"const pianoTesto = b => (b.piano ? `${PIANI[b.piano][0]} · ${euro(b.canone)}` : 'Senza abbonamento') + (b.assistente && conAss(b.prodotto) ? ' · con assistente' : '');",
 "const daSeguire = () => ST.bar.filter(b => abb(b).seguire);",
 "",
 "/* ---------- la pagina ---------- */",
@@ -2930,15 +2956,15 @@ var PANNELLO = [
 "    <section class=\"card\"><h3>Indirizzo del servizio</h3>",
 "      ${c.indirizzo ? `<p class=\"url\">${esc(c.indirizzo)}</p><p class=\"hint\" style=\"margin-bottom:12px\">Lo stesso per i clienti di tutte le app, con il loro codice.</p>` : '<p class=\"muted\">Non ancora impostato. È l’URL di questa pagina, che finisce con /exec: va ai clienti insieme al codice.</p>'}",
 "      <button type=\"button\" class=\"btn${c.indirizzo ? '' : ' pri'} w\" data-act=\"indirizzo\">${c.indirizzo ? 'Cambia' : 'Incolla l’indirizzo'}</button></section>",
-"    <section class=\"card\" id=\"cfg\"><h3>Claude, per Barista Flow</h3>",
+"    <section class=\"card\" id=\"cfg\"><h3>Claude</h3>",
 "      <label class=\"fld\"><span>Modello</span><input type=\"text\" data-k=\"cl.modello\" value=\"${esc(c.modello)}\" placeholder=\"${esc(p.modello)}\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></label>",
 "      <div class=\"fld\"><span>Impegno</span><div class=\"seg sm\" role=\"group\" aria-label=\"Impegno\">${imp('low')}${imp('medium')}${imp('high')}</div></div>",
 "      <p class=\"hint\">Medio è quello consigliato: Claude ragiona quanto serve su fatture, etichette e richieste all’assistente. Basso è più veloce ma salta più facilmente un controllo; alto è più lento. Il prezzo per token è lo stesso: cambia quanti ne usa.</p>",
 "      <label class=\"fld\"><span>Foto al mese per bar, se nella sua scheda non ne scrivi altre</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tetto\" value=\"${esc(c.tetto)}\" placeholder=\"${esc(p.tetto)}\" autocomplete=\"off\"></label>",
-"      <label class=\"fld\"><span>Richieste all’assistente al mese, per i bar con l’assistente</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tettoAiuto\" value=\"${esc(c.tettoAiuto ?? '')}\" placeholder=\"${esc(p.tettoAiuto ?? 100)}\" autocomplete=\"off\"></label>",
-"      <p class=\"hint\" style=\"margin-top:-6px\">L’assistente gestisce l’app del bar parlando: legge i dati, prepara registrazioni e modifiche che il bar conferma con un tocco. 0 lo spegne per tutti.</p>",
-"      <label class=\"fld\"><span>Domande alla chat Aiuto al mese, per i bar senza assistente</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tettoSoloAiuto\" value=\"${esc(c.tettoSoloAiuto ?? '')}\" placeholder=\"${esc(p.tettoSoloAiuto ?? 30)}\" autocomplete=\"off\"></label>",
-"      <p class=\"hint\" style=\"margin-top:-6px\">La chat Aiuto risponde solo su come si usa l’app, senza vedere i dati del bar. Ogni domanda finisce nel foglio «Letture» con il suo costo; 0 la spegne.</p>",
+"      <label class=\"fld\"><span>Richieste all’assistente al mese, per i clienti con l’assistente</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tettoAiuto\" value=\"${esc(c.tettoAiuto ?? '')}\" placeholder=\"${esc(p.tettoAiuto ?? 100)}\" autocomplete=\"off\"></label>",
+"      <p class=\"hint\" style=\"margin-top:-6px\">L’assistente gestisce l’app del cliente parlando, in Barista Flow e in Atlas: legge i dati, prepara registrazioni e modifiche che il cliente conferma con un tocco o con un «sì». 0 lo spegne per tutti.</p>",
+"      <label class=\"fld\"><span>Domande alla chat Aiuto al mese, per i clienti senza assistente</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tettoSoloAiuto\" value=\"${esc(c.tettoSoloAiuto ?? '')}\" placeholder=\"${esc(p.tettoSoloAiuto ?? 30)}\" autocomplete=\"off\"></label>",
+"      <p class=\"hint\" style=\"margin-top:-6px\">La chat Aiuto risponde solo su come si usa l’app, senza vedere i dati del cliente. Ogni domanda finisce nel foglio «Letture» con il suo costo; 0 la spegne.</p>",
 "      <h3 style=\"margin-top:20px\">Prezzi per il costo stimato</h3>",
 "      <div class=\"g2\"><label class=\"fld\"><span>Entrata ($ per milione di token)</span><input type=\"text\" inputmode=\"decimal\" data-k=\"cl.prezzoEntrata\" value=\"${esc(prezzo(c.prezzoEntrata))}\" autocomplete=\"off\"></label>",
 "        <label class=\"fld\"><span>Uscita ($ per milione di token)</span><input type=\"text\" inputmode=\"decimal\" data-k=\"cl.prezzoUscita\" value=\"${esc(prezzo(c.prezzoUscita))}\" autocomplete=\"off\"></label></div>",
@@ -3047,8 +3073,9 @@ var PANNELLO = [
 "      ${A.cosa ? `<p class=\"hint\" style=\"margin-top:-6px\">${esc(A.cosa)}.</p>` : ''}` : ''}",
 "      <label class=\"fld\"><span>${esc(A.nomeCampo)}</span><input type=\"text\" data-k=\"nome\" maxlength=\"80\" autocomplete=\"off\" placeholder=\"${esc(A.esempio)}\"></label>",
 "      <div class=\"fld\"><span>Abbonamento</span>${seg('piano', {'': 'Nessuno', mensile: 'Mensile', trimestrale: 'Trimestr.', annuale: 'Annuale'}, UI.bozza.piano != null ? UI.bozza.piano : 'mensile')}</div>",
-"      ${bf ? `<div class=\"fld\"><span>Assistente</span>${seg('assistente', {no: 'Solo gestionale', si: 'Con assistente'}, UI.bozza.assistente || 'no')}</div>",
-"      <p class=\"hint\" style=\"margin-top:-6px\">Con l’assistente Claude gestisce l’app parlando: cerca nei dati, registra e modifica con la conferma del bar. Senza, Claude legge etichette e fatture e risponde nella chat Aiuto su come si usa l’app.</p>` : ''}",
+"      ${conAss(pk) ? `<div class=\"fld\"><span>Assistente</span>${seg('assistente', {no: 'Solo gestionale', si: 'Con assistente'}, UI.bozza.assistente || 'no')}</div>",
+"      <p class=\"hint\" style=\"margin-top:-6px\">${bf ? 'Con l’assistente Claude gestisce l’app parlando: cerca nei dati, registra e modifica con la conferma del bar. Senza, Claude legge etichette e fatture e risponde nella chat Aiuto su come si usa l’app.'",
+"        : `Con l’assistente Claude gestisce ${esc(A.nome)} parlando, anche a voce dal cantiere: cerca nei dati, registra e modifica con la conferma ${esc(A.di)}. Senza, risponde la chat Aiuto su come si usa l’app.`}</p>` : ''}",
 "      <div class=\"g2\"><label class=\"fld\"><span>Canone (€)</span><input type=\"text\" inputmode=\"decimal\" data-k=\"canone\" autocomplete=\"off\" placeholder=\"Es. 39,90\"></label>",
 "        <label class=\"fld\"><span>Inizio</span><input type=\"date\" data-k=\"inizio\" value=\"${esc(ST.oggi)}\"></label></div>",
 "      <label class=\"fld\"><span>Gratis fino al (facoltativo)</span><input type=\"date\" data-k=\"prova\"></label>",
@@ -3097,11 +3124,11 @@ var PANNELLO = [
 "    const b = ST.bar.find(x => x.codice === s.codice);",
 "    if (!b) return null;",
 "    const A = appB(b), bf = A.k === 'baristaflow';",
-"    if (!bf && UI.sub === 'claude') UI.sub = 'abbonamento';   // Claude c'è solo nei bar",
+"    if (!conAss(A.k) && UI.sub === 'claude') UI.sub = 'abbonamento';   // Claude: nei bar, e in Atlas per l'assistente (ponte 18)",
 "    const t = (v, txt) => `<button type=\"button\" data-act=\"sub\" data-v=\"${v}\" aria-pressed=\"${UI.sub === v}\">${txt}</button>`;",
 "    const nInt = ST.interventi.filter(x => x.codice === b.codice && x.stato === 'da fatturare').length;",
 "    const corpo = {abbonamento: subAbbonamento, interventi: subInterventi, cliente: subCliente, claude: subClaude}[UI.sub] || subAbbonamento;",
-"    return {titolo: b.nome || 'Cliente', tabs: `<p class=\"sh-app\">${A.marchio}<span>${esc(A.nome)} · <b>${esc(b.codice)}</b></span></p><div class=\"seg\">${t('abbonamento', 'Abbonamento')}${t('interventi', 'Interventi' + (nInt ? ` · ${nInt}` : ''))}${t('cliente', 'Cliente')}${bf ? t('claude', 'Claude') : ''}</div>`,",
+"    return {titolo: b.nome || 'Cliente', tabs: `<p class=\"sh-app\">${A.marchio}<span>${esc(A.nome)} · <b>${esc(b.codice)}</b></span></p><div class=\"seg\">${t('abbonamento', 'Abbonamento')}${t('interventi', 'Interventi' + (nInt ? ` · ${nInt}` : ''))}${t('cliente', 'Cliente')}${conAss(A.k) ? t('claude', 'Claude') : ''}</div>`,",
 "      corpo: (s.appena ? `<p class=\"ok-banner\">${I.check}Cliente aggiunto: manda codice e indirizzo.</p>` : '') + corpo(b)};",
 "  }",
 "};",
@@ -3118,7 +3145,7 @@ var PANNELLO = [
 "    <section class=\"card\"><h3>Servizio</h3>${seg('modo', modi, b.abb.modo).replace(/data-act=\"seg\"/g, 'data-act=\"modo\"')}<p class=\"spieg\">${esc(spiega[b.abb.modo])}</p></section>",
 "    <section class=\"card\" id=\"piano\"><h3>Abbonamento</h3>",
 "      <div class=\"fld\"><span>Piano</span>${seg('pi.piano', {'': 'Nessuno', mensile: 'Mensile', trimestrale: 'Trim.', semestrale: 'Sem.', annuale: 'Annuale'}, b.piano)}</div>",
-"      ${bf ? `<div class=\"fld\"><span>Assistente</span>${seg('pi.assistente', {no: 'Solo gestionale', si: 'Con assistente'}, b.assistente ? 'si' : 'no')}</div>` : ''}",
+"      ${conAss(A.k) ? `<div class=\"fld\"><span>Assistente</span>${seg('pi.assistente', {no: 'Solo gestionale', si: 'Con assistente'}, b.assistente ? 'si' : 'no')}</div>` : ''}",
 "      <div class=\"g2\"><label class=\"fld\"><span>Canone (€)</span><input type=\"text\" inputmode=\"decimal\" data-k=\"pi.canone\" value=\"${b.canone ? esc(euro2(b.canone)) : ''}\" autocomplete=\"off\"></label>",
 "        <label class=\"fld\"><span>Inizio</span><input type=\"date\" data-k=\"pi.inizio\" value=\"${esc(b.inizio)}\"></label></div>",
 "      <label class=\"fld\"><span>Gratis fino al</span><input type=\"date\" data-k=\"pi.prova\" value=\"${esc(b.prova)}\"></label>",
@@ -3185,6 +3212,7 @@ var PANNELLO = [
 "      ${confBox}</section>`;",
 "}",
 "function subClaude(b) {",
+"  if (!diApp(b, 'baristaflow')) return `<section class=\"card\" id=\"ass-bar\">${assBar(b)}</section>`;   // le altre app: solo l'assistente",
 "  return `<section class=\"card\" id=\"mese-bar\">${meseBar(b)}</section>",
 "    <section class=\"card\" id=\"ass-bar\">${assBar(b)}</section>",
 "    <section class=\"card\" id=\"fatt-bar\">${fattBar(b)}</section>",
@@ -3203,11 +3231,11 @@ var PANNELLO = [
 "function assBar(b) {   // l'assistente (o, senza nel piano, la chat Aiuto) del bar nel mese: domande rispetto al tetto e costo",
 "  const ass = !!b.assistente, t = ass ? ST.tettoAiuto ?? ST.imp.tettoAiuto ?? 100 : ST.tettoSoloAiuto ?? ST.imp.tettoSoloAiuto ?? 30, u = b.aiuto || {n: 0, costo: 0};",
 "  const nome = ass ? 'Assistente' : 'Chat Aiuto', cosa = ass ? ['richiesta', 'richieste'] : ['domanda', 'domande'];",
-"  if (!(t > 0)) return `<h3>${nome}</h3><p class=\"spieg\">Spento per tutti i bar ${ass ? 'con l’assistente' : 'senza assistente'}: le ${cosa[1]} al mese sono 0 (Impostazioni).</p>`;",
+"  if (!(t > 0)) return `<h3>${nome}</h3><p class=\"spieg\">Spento per tutti i clienti ${ass ? 'con l’assistente' : 'senza assistente'}: le ${cosa[1]} al mese sono 0 (Impostazioni).</p>`;",
 "  const pct = Math.min(100, Math.round(u.n / t * 100)), cls = u.n >= t ? 'red' : pct >= 80 ? 'amb' : '';",
 "  return `<h3>${nome}, questo mese</h3><span class=\"meter ${cls}\"><i style=\"width:${pct}%\"></i></span>",
 "      <div class=\"nums\"><span><b>${num(u.n)}</b> di ${num(t)} ${t === 1 ? cosa[0] : cosa[1]}</span><span><b>${dollari(u.costo)}</b> stimati</span></div>",
-"      <p class=\"spieg\">${ass ? 'Nel piano c’è l’assistente: gestisce l’app parlando, con la conferma del bar.' : 'Solo gestionale: Claude legge etichette e fatture e risponde nella chat Aiuto. L’assistente si accende in Abbonamento.'}</p>",
+"      <p class=\"spieg\">${ass ? `Nel piano c’è l’assistente: gestisce l’app parlando, con la conferma ${esc(appB(b).di)}.` : diApp(b, 'baristaflow') ? 'Solo gestionale: Claude legge etichette e fatture e risponde nella chat Aiuto. L’assistente si accende in Abbonamento.' : 'Solo gestionale: risponde la chat Aiuto, su come si usa l’app. L’assistente si accende in Abbonamento.'}</p>",
 "      ${b.abb.stato !== 'attivo' ? `<p class=\"spieg\" style=\"color:var(--red)\">Con il servizio ${esc(b.abb.stato)} ${ass ? 'l’assistente è fermo' : 'la chat Aiuto è ferma'}.</p>` : ''}`;",
 "}",
 "function fattBar(b) {   // i controlli delle fatture del bar nel mese: non hanno un tetto, contano il costo",
@@ -3223,7 +3251,7 @@ var PANNELLO = [
 "function messaggio(b) {   // il messaggio per attivare l'app del cliente: indirizzo e codice, con dove si scrivono",
 "  const A = appB(b);",
 "  if (A.k === 'baristaflow') return ['Barista Flow · Attivazione del servizio', 'In Barista Flow apri Impostazioni → Servizio e collegamenti → Attiva il servizio e scrivi:', '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', 'Codice del bar:', b.codice, '', 'Il codice vale solo per il tuo bar: non condividerlo.'].join('\\n');",
-"  return [`${A.nome} · Attivazione del servizio`, `In ${A.nome} apri ${A.dove} e scrivi:`, '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', A.codice + ':', b.codice, '', `Il codice vale solo per la tua ${A.uno}: non condividerlo.`].join('\\n');",
+"  return [`${A.nome} · Attivazione del servizio`, ...(A.sito ? [`L’app: ${A.sito}`, ''] : []), `In ${A.nome} apri ${A.dove} e scrivi:`, '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', A.codice + ':', b.codice, '', `Il codice vale solo per la tua ${A.uno}: non condividerlo.`].join('\\n');",
 "}",
 "async function copia(t) {",
 "  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* nella pagina di Google a volte non si può: si prova alla vecchia maniera */ }",
