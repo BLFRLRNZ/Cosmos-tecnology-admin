@@ -144,7 +144,7 @@ try:
 
         # riaperta, è ancora collegata
         tel.reload(); tel.wait_for_selector(".tabs button")
-        check(tel.locator("#abbina").count() == 0 and "1 cliente" in testo(tel, "#app") and tel.locator("#le-app .row").count() == 2, "riaprendo l’app: già collegata, sulla casa delle app (Barista Flow e Atlas)")
+        check(tel.locator("#abbina").count() == 0 and "1 cliente" in testo(tel, "#app") and tel.locator("#le-app .row").count() == 2, "riaprendo l’app: già collegata, sulla casa delle app (Hestia e Atlas)")
         tel.click(".tabs [data-v=clienti]")
         check("Bar Prova" in testo(tel, "#app"), "in Clienti il cliente nuovo")
         # l'assistente dall'app: le domande passano dal ponte con la chiave del dispositivo

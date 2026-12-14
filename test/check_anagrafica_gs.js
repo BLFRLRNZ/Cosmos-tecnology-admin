@@ -1,5 +1,5 @@
 // L'anagrafica dal bar nel ponte (apps-script/claude-ponte.gs, dalla versione 16), fuori da Google con il foglio finto.
-// Il Barista Flow del bar manda i dati con cui si è registrato: i campi vuoti del cliente si riempiono, quelli già
+// L'app Hestia del bar manda i dati con cui si è registrato: i campi vuoti del cliente si riempiono, quelli già
 // scritti nella console restano; tutto quello che è arrivato resta in «Dati dal bar» per la console («Dal bar: …»).
 // Campi che non vanno lasciati fuori, niente formule nel foglio, codice sconosciuto, «Tieni il mio», bar sospeso.
 const fs = require('fs'), path = require('path');

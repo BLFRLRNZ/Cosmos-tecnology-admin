@@ -43,7 +43,7 @@ def post(path, body):
 def ctl(path, body=""): return post(path, body)
 def stato(): return json.loads(urllib.request.urlopen(BASE + "/__state").read())
 def rpc(*args): return post("/__rpc", json.dumps({"fn": "pannello", "args": list(args)}))
-def bar_app(codice, leggi=False, foto=1):   # il Barista Flow di un bar: controlla l'abbonamento o legge un'etichetta
+def bar_app(codice, leggi=False, foto=1):   # l'app Hestia di un bar: controlla l'abbonamento o legge un'etichetta
     if not leggi: return json.loads(urllib.request.urlopen(URL + "?codice=" + codice + "&app=prova1").read())
     return post("/macros/s/PROVA/exec", json.dumps({"codice": codice, "cosa": "lotto", "foto": [{"tipo": "image/jpeg", "dati": "AAEC/w=="}] * foto}))
 def attendi(pg): pg.wait_for_function("!document.querySelector('.busy')"); pg.wait_for_timeout(60)
@@ -80,7 +80,7 @@ try:
         check(pg.locator(".tabs > button:visible").count() == 5 and pg.locator(".tabs [aria-current=page]").get_attribute("data-v") == "app" and pg.locator(".top [data-act=tab][data-v=impostazioni]").is_visible(),
               "in basso cinque sezioni, sulla casa delle app; le impostazioni con l’ingranaggio in alto")
         check(pg.title() == "Cosmos" and testo(pg, ".top .names b") == "Cosmos" and pg.locator("#le-app .row").count() == 2 and testo(pg, "#le-app").count("Ancora nessun cliente") == 2,
-              "si chiama Cosmos: nella casa le app, Barista Flow e Atlas, ancora senza clienti")
+              "si chiama Cosmos: nella casa le app, Hestia e Atlas, ancora senza clienti")
         pg.screenshot(path=str(DIR / "01_primo_avvio.png"), full_page=True, style=SENZA_TOAST)
         st = stato()["sheets"]
         check(all(n in st for n in ("Bar", "Letture", "Pagamenti", "Interventi", "Avvisi")) and st["Bar"][0][2] == "Servizio", "aprendo il pannello i fogli si preparano da soli")
@@ -100,7 +100,7 @@ try:
 
         # ---------- il primo cliente ----------
         pg.click(".guida [data-act=nuovo]")
-        check(pg.locator("#sheet [data-seg=prodotto] [aria-pressed=true]").inner_text() == "Barista Flow" and pg.locator("#sheet [data-seg=prodotto] button").count() == 2, "nuovo cliente: si sceglie l’app, di partenza Barista Flow")
+        check(pg.locator("#sheet [data-seg=prodotto] [aria-pressed=true]").inner_text() == "Hestia" and pg.locator("#sheet [data-seg=prodotto] button").count() == 2, "nuovo cliente: si sceglie l’app, di partenza Hestia")
         check(pg.locator("#sheet [data-seg=piano] [aria-pressed=true]").inner_text() == "Mensile" and pg.locator("#sheet [data-k=inizio]").input_value() == iso(OGGI), "nuovo cliente: mensile, dall'inizio di oggi")
         check(pg.locator("#sheet [data-seg=assistente] [aria-pressed=true]").inner_text() == "Solo gestionale" and "chat Aiuto" in testo(pg, "#sheet"), "nuovo cliente: di partenza solo gestionale, con la spiegazione dei due piani")
         clic(pg, "[data-act=crea-cliente]")
@@ -130,7 +130,7 @@ try:
         check("non sembra giusta" in testo(pg, "#ml-err") and riga_bar(code)[11] == "" and len(ctx.pages) == 1, "un’email sbagliata (con Invio): errore lì, niente nel foglio, e Invio non apre WhatsApp")
         pg.fill("[data-k='ml.email']", " Info@BarCentrale.it "); invio(pg, "[data-k='ml.email']")
         inv = stato()["inviate"]
-        check(len(inv) == 1 and inv[0]["to"] == "info@barcentrale.it" and inv[0]["name"] == "Cosmos Technology" and inv[0]["subject"] == "Barista Flow · Attivazione del servizio" and code in inv[0]["htmlBody"] and IND in inv[0]["htmlBody"],
+        check(len(inv) == 1 and inv[0]["to"] == "info@barcentrale.it" and inv[0]["name"] == "Cosmos Technology" and inv[0]["subject"] == "Hestia · Attivazione del servizio" and code in inv[0]["htmlBody"] and IND in inv[0]["htmlBody"],
               "«Salva e manda»: parte una email al bar, a nome di Cosmos Technology, con codice e indirizzo")
         check("Email mandata a info@barcentrale.it." in toast(pg) and riga_bar(code)[11] == "info@barcentrale.it" and pg.locator("#sheet .conn .conf").count() == 0 and len(ctx.pages) == 1,
               "l’email scritta è nell’anagrafica, la conferma si chiude, un avviso dice a chi è andata")
@@ -259,7 +259,7 @@ try:
         pg.click("[data-act=aggiorna]:visible"); attendi(pg)
         check(T(pg.locator(".hero h1").inner_text()).startswith("170,50 €") and testo(pg, ".alb b") == "3 clienti da seguire" and "2 in ritardo" in testo(pg, ".alb")
               and "5 clienti · 3 da seguire" in testo(pg, "#le-app [data-v=baristaflow]") and "Ancora nessun cliente" in testo(pg, "#le-app [data-v=atlas]"),
-              "nella casa: i canoni al mese, tre clienti da seguire, Barista Flow con cinque clienti")
+              "nella casa: i canoni al mese, tre clienti da seguire, Hestia con cinque clienti")
         pg.screenshot(path=str(DIR / "06a_casa.png"), full_page=True, style=SENZA_TOAST)
         pg.click("[data-act=vai-seguire]")
         check(pg.locator(".tabs [aria-current=page]").get_attribute("data-v") == "clienti" and [T(x) for x in pg.locator("#lista .row .m b").all_inner_texts()] == ["Bar Stazione", "Caffè Roma", "Pasticceria Dolce Vita"],
@@ -292,8 +292,8 @@ try:
         pg.click("[data-act=tab][data-v=avvisi]")
         pg.click("[data-act=avviso]:not([data-id])"); clic(pg, "[data-act=salva-avviso]")
         check("testo" in testo(pg, "#ferr"), "avviso senza testo: errore")
-        pg.fill("#sheet [data-k=testo]", "Domenica dalle 8 alle 9 aggiorno Barista Flow.")
-        check(testo(pg, "#conta") == "46/280", "il contatore dei caratteri")
+        pg.fill("#sheet [data-k=testo]", "Domenica dalle 8 alle 9 aggiorno Hestia.")
+        check(testo(pg, "#conta") == "40/280", "il contatore dei caratteri")
         pg.fill("#sheet [data-k=al]", iso(giorni(3))); clic(pg, "[data-act=salva-avviso]")
         check("pubblicato" in toast(pg) and pg.locator("#app .list .row").count() == 1, "pubblicato: è in corso")
         pg.click("[data-act=avviso]:not([data-id])"); pg.fill("#sheet [data-k=testo]", "Mandami le foto del nuovo menu"); pg.select_option("#sheet [data-k=a]", cL); pg.check("#sheet [data-k=importante]"); clic(pg, "[data-act=salva-avviso]")
@@ -462,7 +462,7 @@ try:
         atlas = lambda c: json.loads(urllib.request.urlopen(URL + "?codice=" + c + "&app=1.0&prodotto=atlas").read())
         r = atlas(codeA)
         check(r["ok"] and r["prodotto"] == "atlas" and r["cliente"] == "Edil Sud" and r["servizio"]["primo"] and "lettura" not in r and r["assistente"] is True, "Atlas si collega con il suo codice: l’abbonamento e l’assistente, senza le letture dei bar")
-        check(bar_app(codeA).get("errore") == "app" and bar_app(codeA).get("app") == "Atlas" and atlas(cP).get("app") == "Barista Flow", "i codici valgono solo nella loro app, e l’errore dice di quale sono")
+        check(bar_app(codeA).get("errore") == "app" and bar_app(codeA).get("app") == "Atlas" and atlas(cP).get("app") == "Hestia", "i codici valgono solo nella loro app, e l’errore dice di quale sono")
         pg.keyboard.press("Escape")
         pg.click(".tabs [data-v=clienti]")
         check(pg.locator("#filtri-app .fch").count() == 3 and testo(pg, "#lista .row:has-text('Edil Sud') .app-tag") == "Atlas", "due app con clienti: i filtri per app, e ogni riga con la sua app")
@@ -477,7 +477,7 @@ try:
         pg.click(".tabs [data-v=avvisi]"); pg.click("[data-act=avviso]:not([data-id])")
         check(pg.locator("#sheet [data-k=a]").input_value() == "tutti:tutte", "con due app l’avviso va, di partenza, ai clienti di tutte")
         pg.select_option("#sheet [data-k=a]", "tutti:atlas"); pg.fill("#sheet [data-k=testo]", "Lunedì aggiorniamo Atlas."); clic(pg, "[data-act=salva-avviso]")
-        check([x["testo"] for x in atlas(codeA)["avvisi"]] == ["Lunedì aggiorniamo Atlas."] and len(bar_app(cP)["avvisi"]) == 1, "l’avviso ai clienti di Atlas: lo vede l’impresa, i bar no (e i bar non vedono quello di Barista Flow in Atlas)")
+        check([x["testo"] for x in atlas(codeA)["avvisi"]] == ["Lunedì aggiorniamo Atlas."] and len(bar_app(cP)["avvisi"]) == 1, "l’avviso ai clienti di Atlas: lo vede l’impresa, i bar no (e i bar non vedono quello di Hestia in Atlas)")
         check("Tutte le imprese · Atlas" in testo(pg, "#app .list"), "nell’elenco: a chi va, le imprese di Atlas")
 
         # ---------- aspetto: grafite di serie, chiaro, o come il dispositivo ----------

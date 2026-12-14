@@ -44,7 +44,7 @@ app, nf = FONT.subn("", pan)
 assert nf == 1, "attesi i tre link di Google Fonts in pannello.html"
 TESTA = """<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos</title>
-<meta name="description" content="Cosmos, la console delle app di Cosmos Technology: i clienti di Barista Flow e di Atlas, abbonamenti, incassi, Claude e avvisi.">
+<meta name="description" content="Cosmos, la console delle app di Cosmos Technology: i clienti di Hestia e di Atlas, abbonamenti, incassi, Claude e avvisi.">
 <meta name="barista-admin-versione" content="/*VERSIONE*/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone/icon.svg" type="image/svg+xml">

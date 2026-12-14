@@ -1,12 +1,12 @@
 /*
- * Cosmos · il ponte: i clienti delle app di Cosmos Technology (Barista Flow, Atlas), abbonamenti e lettura con Claude
+ * Cosmos · il ponte: i clienti delle app di Cosmos Technology (Hestia, Atlas), abbonamenti e lettura con Claude
  *
  * Questo script sta nel tuo account Google, dentro un foglio Google, ed è il centro del servizio che dai ai clienti delle
- * app della linea Cosmos: i bar con Barista Flow e le imprese edili con Atlas (dalla versione 17; ogni cliente ha la sua
+ * app della linea Cosmos: i bar con Hestia e le imprese edili con Atlas (dalla versione 17; ogni cliente ha la sua
  * app, nella colonna «App» del foglio «Bar», e il suo codice vale solo in quella):
  * - tiene i tuoi clienti (foglio «Bar», per tutte le app) con anagrafica e abbonamento, i pagamenti («Pagamenti»), gli
  *   interventi da fatturare («Interventi») e gli avvisi per le app dei clienti («Avvisi»);
- * - dice al Barista Flow di ogni bar come sta il suo abbonamento (in regola, in scadenza, in ritardo, limitato,
+ * - dice all'app Hestia di ogni bar come sta il suo abbonamento (in regola, in scadenza, in ritardo, limitato,
  *   sospeso) e gli passa i tuoi avvisi: in ritardo il bar vede un promemoria, limitato si ferma la lettura con Claude,
  *   sospeso l'app va in sola lettura, con i dati sempre visibili ed esportabili;
  * - custodisce la chiave API di Claude (i bar non la vedono mai), legge con Claude le foto delle etichette e quelle
@@ -53,12 +53,12 @@ var GIRI_AIUTO = 10;                                // chiamate a Claude per dom
 var MAX_AIUTO = 300000;                             // grandezza massima di una richiesta all'assistente (caratteri)
 var MAX_FATTURE = 3000;                             // controlli delle fatture al mese per bar, al massimo: non è un tetto del bar, solo una sicura
 var MAX_RICH_FATTURE = 400000;                      // grandezza massima di un controllo delle fatture (caratteri)
-var VERSIONE = 20;
+var VERSIONE = 21;
 var BASE = 1;   // permessi di Google e funzioni chiamate da fuori (menu, attivatori, pannello): una versione con BASE più alta si copia a mano
 
-/* le app della linea Cosmos: la chiave va nella colonna «App» del foglio «Bar» (vuota: Barista Flow, come i clienti di prima)
-   e nelle richieste delle app (prodotto=…; Barista Flow non lo manda). sigla: l'inizio dei codici dei clienti */
-var PRODOTTI = {baristaflow: {nome: 'Barista Flow', sigla: 'BF', cliente: 'bar', assistente: true}, atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true}};   // assistente: dalla versione 18 anche Atlas
+/* le app della linea Cosmos: la chiave va nella colonna «App» del foglio «Bar» (vuota: Hestia, come i clienti di prima)
+   e nelle richieste delle app (prodotto=…; Hestia non lo manda). sigla: l'inizio dei codici dei clienti */
+var PRODOTTI = {baristaflow: {nome: 'Hestia', sigla: 'BF', cliente: 'bar', assistente: true}, atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true}};   // assistente: dalla versione 18 anche Atlas
 // per l'email di attivazione (dalla versione 19): dove si apre l'app e dove il cliente scrive indirizzo e codice
 var ATTIVAZIONE = {baristaflow: {sito: 'https://blfrlrnz.github.io/BaristaFlow/', dove: 'Impostazioni → Servizio e collegamenti → Attiva il servizio', di: 'del bar', suo: 'il tuo bar'},
   atlas: {sito: 'https://blfrlrnz.github.io/Atlas/', dove: 'Impostazioni → Servizio → Attiva il servizio', di: 'dell’impresa', suo: 'la tua impresa'}};
@@ -94,7 +94,7 @@ function apriPannello() {
 }
 
 /* ---------- richieste ---------- */
-// GET ?codice=…&app=…&prodotto=… (dall'app del cliente; app è la versione dell'app, prodotto quale app: Barista Flow non lo
+// GET ?codice=…&app=…&prodotto=… (dall'app del cliente; app è la versione dell'app, prodotto quale app: Hestia non lo
 // manda): abbonamento, avvisi e, ai bar, foto rimaste; il ponte segna quando il cliente si è fatto vivo. Un codice vale
 // solo nella sua app: dall'altra risponde errore «app», con il nome di quella giusta.
 // GET senza codice: al proprietario del ponte, entrato con il suo account Google, il pannello; agli altri solo che il ponte c'è.
@@ -132,7 +132,7 @@ function doPost(e) {
   try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}') || {}; } catch (err) { return json({ok: false, errore: 'richiesta'}); }
   if (p.cosa === 'abbina') return json(abbina_(p));         // l'app della console si collega con il codice di 6 cifre
   if (p.cosa === 'pannello') return json(pannelloApp_(p));  // l'app della console, già collegata: le stesse azioni del pannello
-  if (p.cosa === 'assistente') return json(assistente_(p)); // l'assistente dell'app del cliente (Barista Flow, Atlas)
+  if (p.cosa === 'assistente') return json(assistente_(p)); // l'assistente dell'app del cliente (Hestia, Atlas)
   if (p.cosa === 'fatture') return json(fatture_(p));       // il controllo delle fatture e il riordino degli articoli
   if (p.cosa === 'anagrafica') return json(anagraficaDalBar_(p));   // i dati con cui il bar si è registrato (dalla versione 16)
   return json(leggi(p));
@@ -264,7 +264,7 @@ function merge(a, b) { for (var k in b) a[k] = b[k]; return a; }
    salva; qui passano solo le domande, le risposte e i risultati che servono. Il ponte mette davanti le sue regole,
    conta le domande del mese (domanda: true quando la persona scrive, non quando l'app risponde a uno strumento) e
    segna ogni giro nel foglio «Letture», con il costo, che si somma a quello del bar nel mese. */
-var REGOLE_AIUTO = 'Sei l’assistente di Barista Flow, il gestionale di un bar con laboratorio: produzione e lotti, schede tecniche, magazzino, ' +
+var REGOLE_AIUTO = 'Sei l’assistente di Hestia, il gestionale di un bar con laboratorio: produzione e lotti, schede tecniche, magazzino, ' +
   'acquisti e fatture, prezzi, HACCP. Parli con chi lavora nel bar, dentro l’app, anche a voce. Rispondi in italiano, breve e chiaro: si legge ' +
   'sul telefono e a volte si ascolta.\n' +
   'Aiuti solo con l’app e con il lavoro del bar (produzione, magazzino, acquisti, conservazione, allergeni, etichette, HACCP). Per tutto il resto ' +
@@ -275,10 +275,10 @@ var REGOLE_AIUTO = 'Sei l’assistente di Barista Flow, il gestionale di un bar 
   'Su regole sanitarie e di legge dai indicazioni generali e consiglia di sentire il consulente HACCP o l’ASL per i casi concreti. Se non sai, ' +
   'o l’app non lo fa, dillo e suggerisci «Chiama l’assistenza» in Impostazioni → Aiuto.';
 // la chat Aiuto dei bar senza l'assistente: solo come si usa l'app, niente dati del bar e niente azioni
-var REGOLE_SOLO_AIUTO = 'Sei la chat Aiuto di Barista Flow, il gestionale di un bar con laboratorio. Rispondi solo su come si usa l’app, con ' +
+var REGOLE_SOLO_AIUTO = 'Sei la chat Aiuto di Hestia, il gestionale di un bar con laboratorio. Rispondi solo su come si usa l’app, con ' +
   'la guida che segue: dove si trova una funzione, come si fa una cosa, passo per passo. Rispondi in italiano, breve e chiaro: si legge sul telefono.\n' +
   'Non vedi i dati del bar e non puoi registrare o cambiare niente: se te lo chiedono, spiega dove farlo nell’app. Non inventare funzioni che ' +
-  'la guida non descrive. Per tutto quello che non riguarda l’app rispondi con gentilezza che puoi aiutare solo con Barista Flow. Se non sai, ' +
+  'la guida non descrive. Per tutto quello che non riguarda l’app rispondi con gentilezza che puoi aiutare solo con Hestia. Se non sai, ' +
   'suggerisci «Chiama l’assistenza» in Impostazioni → Aiuto.';
 // Atlas, il magazzino materiali dell'impresa edile (dalla versione 18): le stesse regole, per il suo lavoro
 var REGOLE_ATLAS = 'Sei l’assistente di Atlas, il gestionale del magazzino materiali di un’impresa edile: magazzini, officine e cantieri, ' +
@@ -304,7 +304,7 @@ function regole_(prodotto, soloAiuto) {
 }
 var BLOCCHI_AIUTO = ['text', 'tool_use', 'tool_result'], PENSIERI = ['thinking', 'redacted_thinking'];   // il ragionamento di Claude: torna all'app e da lì, com'era, al giro dopo
 function assistente_(p) {
-  var b = trovaBar(p.codice, p.prodotto);   // Barista Flow non manda l'app; Atlas sì (dalla versione 18)
+  var b = trovaBar(p.codice, p.prodotto);   // Hestia non manda l'app; Atlas sì (dalla versione 18)
   if (b.errore) return erroreBar_(b);
   if (!PRODOTTI[b.prodotto].assistente) return {ok: false, errore: 'app'};
   if (b.abb.stato !== 'attivo') return {ok: false, errore: b.abb.stato};   // limitato o sospeso: come la lettura
@@ -354,7 +354,7 @@ function esitoGiro_(fine, cont) {
    e queste regole davanti. È un'azione del pannello: solo il proprietario (sulla pagina di Google) e i dispositivi
    collegati. Non ha un tetto: le richieste e il costo del mese si contano a parte (console|uso, e nei totali del mese
    «k» e «kc», fuori dal costo dei clienti), e ogni giro finisce nel foglio «Letture» come «console». */
-var REGOLE_CONSOLE = 'Sei l’assistente di Cosmos, la console con cui Cosmos Technology gestisce i clienti delle sue app (Barista Flow per i bar, Atlas per le imprese edili): ' +
+var REGOLE_CONSOLE = 'Sei l’assistente di Cosmos, la console con cui Cosmos Technology gestisce i clienti delle sue app (Hestia per i bar, Atlas per le imprese edili): ' +
   'anagrafiche, abbonamenti e pagamenti, interventi da fatturare, avvisi nelle app dei clienti, email di attivazione, l’uso di Claude e le impostazioni del servizio. ' +
   'Parli con il titolare, dentro la console. Rispondi in italiano, breve e preciso, senza titoli; elenchi solo quando servono. ' +
   'Leggi i dati con gli strumenti: non inventare clienti, importi, date o numeri, e se una cosa non c’è dillo. ' +
@@ -456,7 +456,7 @@ function segnaAiuto_(b, tin, tout, esito, cosa, costo) {   // cosa: 'assistente'
    L'app controlla le fatture appena arrivano dalla posta, su ogni dispositivo del bar: la stessa domanda (stessa
    fattura, stessi articoli) entro sei ore ha la risposta già data, senza chiamare Claude e senza costo. */
 var REGOLE_FATTURE = [
-  'Lavori per Barista Flow, il gestionale di un bar con laboratorio. Ricevi le righe della fattura di un fornitore e l’elenco degli articoli del magazzino del bar (id, nome, unità, categoria, confezione, ultimo prezzo per unità). Rispondi solo con il JSON dello schema.',
+  'Lavori per Hestia, il gestionale di un bar con laboratorio. Ricevi le righe della fattura di un fornitore e l’elenco degli articoli del magazzino del bar (id, nome, unità, categoria, confezione, ultimo prezzo per unità). Rispondi solo con il JSON dello schema.',
   'Per ogni riga (i):',
   '- tipo «articolo» se è un articolo dell’elenco: in «articolo» il suo id, copiato dall’elenco. Deve essere lo stesso prodotto (stessa materia e stesso tipo): Farina 00 e Farina Manitoba, Cioccolato fondente 55% e 70%, Latte intero e Latte scremato sono articoli diversi. Marca o formato diversi dello stesso prodotto vanno bene.',
   '- tipo «nuovo» se è merce che il bar usa o rivende e non c’è nell’elenco. In «nuovo»: nome pulito in italiano, con l’iniziale maiuscola e senza codici, quantità, lotti o scadenze (es. «Farina Manitoba W350», «Panna fresca 35%», «Acqua naturale 0,5 l»); categoria: materia (ingredienti per produrre), rivendita (venduto così com’è: bibite, acqua, snack confezionati), imballaggio (vaschette, sacchetti, bicchieri, tovaglioli); unita del magazzino: kg per quello che si pesa, l per i liquidi, pz per quello che si conta (anche bottiglie e lattine); confQta e confUnita: quanto contiene una confezione (es. 25 e kg, 500 e g, 6 e pz; 0 e pz se non si sa); conservazione: ambiente, frigo o freezer; allergeni: solo quelli certi dal nome (farina di grano: glutine; latte, burro, panna, formaggi: latte; uova; mandorle, nocciole, pistacchi: frutta_guscio); nel dubbio nessuno.',
@@ -476,7 +476,7 @@ var REGOLE_TIPO = [
 ].join('\n');
 var REGOLE_PDF = 'Il testo viene da un PDF di fattura, letto riga per riga (le colonne sono separate da due spazi). Prima ricostruisci la fattura: in documento numero, data (AAAA-MM-GG), fornitore (chi emette la fattura, non il cliente), piva del fornitore (solo cifre), imponibile e totale; in righe ogni riga di merce o di spesa con descrizione, codice, quantità, unità di misura come scritta (PZ, KG, CT…), prezzo unitario e importo della riga senza IVA (0 se non c’è). Non inventare righe: se un dato manca, 0 o vuoto. Poi per ogni riga fai l’abbinamento come sopra.';
 var REGOLE_RIORDINO = [
-  'Lavori per Barista Flow, il gestionale di un bar con laboratorio. Ricevi l’elenco degli articoli del magazzino del bar e proponi come metterlo in ordine. Rispondi solo con il JSON dello schema; al massimo 80 proposte, le più utili prima.',
+  'Lavori per Hestia, il gestionale di un bar con laboratorio. Ricevi l’elenco degli articoli del magazzino del bar e proponi come metterlo in ordine. Rispondi solo con il JSON dello schema; al massimo 80 proposte, le più utili prima.',
   '- tipo «unisci» per due articoli che sono lo stesso prodotto scritto in due modi (es. «Farina 00» e «FARINA TIPO 00»): id è quello da togliere, in è quello che resta (di solito quello con più acquisti o ricette). Solo con la stessa unità.',
   '- tipo «modifica» per sistemare un articolo: in cambia i campi da cambiare (nome, categoria, unita, confezione, conservazione, allergeni) e in campi i valori nuovi; i campi che non cambi copiali uguali. Nome pulito in italiano, iniziale maiuscola, senza codici, lotti o quantità d’acquisto (la confezione va nei suoi campi). Categoria: materia, rivendita o imballaggio. unita solo se l’articolo non è bloccato. allergeni: aggiungi solo quelli certi dal nome che mancano, non toglierne mai.',
   'motivo: una frase breve che spiega la proposta. Se l’elenco è già in ordine, nessuna proposta.'
@@ -768,7 +768,7 @@ function gtin(c) {   // cifra di controllo di EAN-8, UPC-A, EAN-13 e GTIN-14
 function alg(a) { var r = []; (Array.isArray(a) ? a : []).forEach(function (x) { x = String(x).toLowerCase(); if (ALLERGENI.indexOf(x) >= 0 && r.indexOf(x) < 0) r.push(x); }); return r; }
 
 /* ---------- bar, conteggi e registro ---------- */
-// il cliente dal codice; prodotto: l'app che chiede (vuoto: Barista Flow). Un codice di un'altra app: {errore: 'app'}
+// il cliente dal codice; prodotto: l'app che chiede (vuoto: Hestia). Un codice di un'altra app: {errore: 'app'}
 function trovaBar(codice, prodotto) {
   var c = codiceValido_(codice);
   if (!c) return {errore: 'codice'};
@@ -840,7 +840,7 @@ function foglio(nome, testa) {
   return sh;
 }
 function chiave() { return PropertiesService.getScriptProperties().getProperty('CHIAVE_API') || ''; }
-function nuovoCodice(sigla) {   // BF-7KQ3-M9XT per Barista Flow, AT-… per Atlas
+function nuovoCodice(sigla) {   // BF-7KQ3-M9XT per Hestia, AT-… per Atlas
   var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + ':' + Date.now()), c = (sigla || 'BF') + '-';
   for (var i = 0; i < 8; i++) { c += A[(b[i] + 256) % A.length]; if (i === 3) c += '-'; }
   return c;
@@ -1006,7 +1006,7 @@ function stato_() {
   };
 }
 // i fogli che mancano si creano; il foglio «Bar» dei primi ponti prende le colonne nuove (la terza diventa «Servizio»)
-// (dalla versione 17 anche la colonna «App» del foglio «Bar» e di quello «Avvisi»: vuota vuol dire Barista Flow)
+// (dalla versione 17 anche la colonna «App» del foglio «Bar» e di quello «Avvisi»: vuota vuol dire Hestia)
 function prepara_() {
   var sh = foglio(FOGLIO_BAR, TESTA_BAR), n = TESTA_BAR.length, testa = sh.getRange(1, 1, 1, n).getValues()[0];
   if (String(testa[n - 1]) !== TESTA_BAR[n - 1] || String(testa[2]) !== TESTA_BAR[2]) sh.getRange(1, 1, 1, n).setValues([TESTA_BAR]);
@@ -1103,7 +1103,7 @@ function datiCliente_(d, nuovo) {   // i campi del cliente controllati; {errore}
   if (x.piano && !(x.canone > 0)) return {errore: 'Con un piano serve il canone, in euro.'};
   if (x.piano && !x.inizio) x.inizio = oggi_();
   if (!x.piano) x.canone = 0;
-  if (!PRODOTTI[x.prodotto].assistente) x.assistente = false;   // l'assistente: Barista Flow e, dalla versione 18, Atlas
+  if (!PRODOTTI[x.prodotto].assistente) x.assistente = false;   // l'assistente: Hestia e, dalla versione 18, Atlas
   return x;
 }
 function aggiungiBar_(d) {
@@ -1133,7 +1133,7 @@ function salvaCliente_(d) {   // l'app non cambia: resta quella con cui il clien
   });
 }
 /* ---------- l'anagrafica dal bar (dalla versione 16) ----------
-   Il Barista Flow del bar manda i dati con cui si è registrato, e di nuovo ogni volta che li cambia: nome, ragione
+   L'app Hestia del bar manda i dati con cui si è registrato, e di nuovo ogni volta che li cambia: nome, ragione
    sociale, partita IVA, referente, telefono, email e indirizzo. Nella riga del cliente i campi vuoti si riempiono da
    soli; quelli già scritti restano come sono, e la console mostra sotto il campo il dato del bar diverso, con «Usa» e
    «Tieni il mio» (che lo mette da parte finché il bar non ne manda un altro). Tutto quello che il bar ha mandato, con
@@ -2635,8 +2635,8 @@ var PANNELLO = [
 "  const dopo = (n, cosa) => +n > 0 ? `${cosa} dopo ${n} giorni di ritardo` : `mai ${cosa} da solo`;",
 "  return [",
 "    `Oggi è ${g} (${ST.oggi}). La console è collegata al ponte dell’account Google ${ST.account}, versione ${ST.versione}.`,",
-"    'Le app: Barista Flow, per i bar (codici BF-…), e Atlas, per le imprese edili (codici AT-…). Ogni cliente ha la sua app e il suo codice vale solo lì. Per attivare l’app il cliente scrive l’indirizzo del servizio e il suo codice; con l’email di attivazione li riceve, con il link dell’app.',",
-"    `L’abbonamento: piano mensile, trimestrale, semestrale o annuale, con il canone; si paga in anticipo, e ogni pagamento registrato copre il cliente fino a una data. Fasi: in regola; in scadenza (promemoria ${+c.preavviso > 0 ? c.preavviso + ' giorni prima' : 'spento'}); in ritardo; limitato (${dopo(c.limitaDopo, 'limitato')}: in Barista Flow niente lettura con Claude, in Atlas l’avviso rosso); sospeso (${dopo(c.sospendiDopo, 'in sola lettura')}: l’app in sola lettura, i dati restano). Il servizio si può fissare a mano (attivo, limitato o sospeso); «automatico» segue l’abbonamento. «Da seguire»: in scadenza, in ritardo, limitato o sospeso. Con l’assistente nel piano il cliente ha l’assistente nella sua app; senza, la chat Aiuto.`,",
+"    'Le app: Hestia, per i bar (codici BF-…), e Atlas, per le imprese edili (codici AT-…). Ogni cliente ha la sua app e il suo codice vale solo lì. Per attivare l’app il cliente scrive l’indirizzo del servizio e il suo codice; con l’email di attivazione li riceve, con il link dell’app.',",
+"    `L’abbonamento: piano mensile, trimestrale, semestrale o annuale, con il canone; si paga in anticipo, e ogni pagamento registrato copre il cliente fino a una data. Fasi: in regola; in scadenza (promemoria ${+c.preavviso > 0 ? c.preavviso + ' giorni prima' : 'spento'}); in ritardo; limitato (${dopo(c.limitaDopo, 'limitato')}: in Hestia niente lettura con Claude, in Atlas l’avviso rosso); sospeso (${dopo(c.sospendiDopo, 'in sola lettura')}: l’app in sola lettura, i dati restano). Il servizio si può fissare a mano (attivo, limitato o sospeso); «automatico» segue l’abbonamento. «Da seguire»: in scadenza, in ritardo, limitato o sospeso. Con l’assistente nel piano il cliente ha l’assistente nella sua app; senza, la chat Aiuto.`,",
 "    'Gli importi in euro si scrivono all’italiana (39,90 €); i costi di Claude sono in dollari. Le date per esteso (14 dicembre 2026); negli strumenti AAAA-MM-GG.',",
 "    'Come lavori: trova i clienti con cerca_clienti o cliente (nome, parte del nome o codice); se ne corrispondono più di uno, chiedi quale. Gli strumenti che cambiano qualcosa preparano un riepilogo che il titolare vede nella chat e conferma: non ripeterlo, di’ in una frase cosa hai preparato e chiudi con «Confermi?». Prepara solo quello che chiede, e se manca un dato che non puoi ricavare (l’importo di un intervento, il testo di un avviso, a chi va) chiedilo prima. Per un pagamento senza importo né periodo la console propone il canone e il periodo che copre, come la scheda del cliente. Dopo le conferme la console ti scrive [Console] con l’esito. Per mostrare una schermata usa apri.',",
 "  ].join('\\n\\n');",
@@ -2647,7 +2647,7 @@ var PANNELLO = [
 "const aD = d => ({type: 'string', description: `${d}: data AAAA-MM-GG`});",
 "const aE = (valori, d) => ({type: 'string', enum: valori, ...(d ? {description: d} : {})});",
 "const A_CLIENTE = aT('Il cliente: il nome, una parte del nome o il codice (BF-… o AT-…)');",
-"const A_APP = aE(['baristaflow', 'atlas'], 'baristaflow: Barista Flow (i bar); atlas: Atlas (le imprese edili)');",
+"const A_APP = aE(['baristaflow', 'atlas'], 'baristaflow: Hestia (i bar); atlas: Atlas (le imprese edili)');",
 "const A_PIANO = aE(['mensile', 'trimestrale', 'semestrale', 'annuale', 'nessuno'], 'nessuno: senza abbonamento');",
 "const aS = (name, description, properties = {}, required = []) => ({name, description, input_schema: {type: 'object', properties, required}});",
 "const A_ANAG = {email: aT('Email'), telefono: aT('Telefono'), referente: aT('Referente'), ragione_sociale: aT('Ragione sociale'), partita_iva: aT('Partita IVA o codice fiscale'), indirizzo: aT('Indirizzo'), note: aT('Note')};",
@@ -2849,7 +2849,7 @@ var PANNELLO = [
 "",
 "  nuovo_cliente: (x, v) => {",
 "    const app = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : '', nome = String(x.nome || '').trim();",
-"    if (!app) return {errore: 'Manca l’app: Barista Flow o Atlas?'};",
+"    if (!app) return {errore: 'Manca l’app: Hestia o Atlas?'};",
 "    if (!nome) return {errore: 'Manca il nome.'};",
 "    const piano = x.piano === 'nessuno' ? '' : PIANI[x.piano] ? x.piano : x.canone ? 'mensile' : '';",
 "    if (piano && !(+x.canone > 0)) return {errore: 'Con un abbonamento serve il canone: chiedilo.'};",
@@ -3006,7 +3006,7 @@ var PANNELLO = [
 "  apri: (x, v) => {",
 "    const s = x.schermata;",
 "    if (s === 'cliente') { const t = trovaCliente(x.cliente); if (t.no) return clienteNo(t, x.cliente); v.apri = {cliente: t.b.codice, scheda: x.scheda}; return {aperta: `la scheda di ${t.b.nome}`}; }",
-"    if (s === 'app') { const k = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : ''; if (!k) return {errore: 'Quale app: Barista Flow o Atlas?'}; v.apri = {app: k}; return {aperta: appDi(k).nome}; }",
+"    if (s === 'app') { const k = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : ''; if (!k) return {errore: 'Quale app: Hestia o Atlas?'}; v.apri = {app: k}; return {aperta: appDi(k).nome}; }",
 "    const tab = {clienti: 'clienti', incassi: 'incassi', claude: 'letture', avvisi: 'avvisi', impostazioni: 'impostazioni'}[s];",
 "    if (!tab) return {errore: 'Questa schermata non c’è.'};",
 "    v.apri = {tab, sezione: s === 'impostazioni' && SEZ_IMP.some(([k]) => k === x.sezione) ? x.sezione : ''};",
@@ -3393,7 +3393,7 @@ var PANNELLO = [
 "   le virgolette di un attributo, e nelle regex le due barre si scrivono \\/{2}. La prova è test/check_pagina_google.js. */",
 "window.__parte = 1;   // per il guardiano: lo script è partito",
 "let ST = /*STATO*/null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte",
-"const ULTIMO = 20;   // l'ultima versione del ponte pubblicata con questa console",
+"const ULTIMO = 21;   // l'ultima versione del ponte pubblicata con questa console",
 "const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)",
 "const UI = {tab: 'app', sez: '', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};",
 "",
@@ -3466,19 +3466,19 @@ var PANNELLO = [
 "/* le app della linea Cosmos: il ponte conosce le chiavi (colonna «App» del foglio «Bar»), qui il marchio, dove si apre e",
 "   come si chiamano i suoi clienti. Un'app nuova si aggiunge qui e in PRODOTTI del ponte. */",
 "const MARCHIO = {",
-"  baristaflow: '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75\"/></svg>',",
+"  baristaflow: '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 9.8c-1.48 0 -2.53 -1.1 -2.53 -2.53 0 -1.48 1.1 -2.36 1.73 -3.5 .17 .68 .55 1.1 1.01 1.31 .08 -1.1 .38 -2.07 .21 -2.87 1.39 1.01 2.11 2.62 2.11 4.26 0 1.98 -1.06 3.34 -2.53 3.34z\"/><path d=\"M6.5 21V12M17.5 21V12M6.5 16.5h11\"/></svg>',   // Hestia: la H con la fiamma",
 "  atlas: '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"6.2\" r=\"3.2\"/><path d=\"M4.5 20.5 12 10l7.5 10.5M8 15.6h8\"/></svg>',",
 "  altra: '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3.6\"/><ellipse cx=\"12\" cy=\"12\" rx=\"10\" ry=\"4.2\" transform=\"rotate(-24 12 12)\"/></svg>'",
 "};",
 "const APPS = {",
-"  baristaflow: {nome: 'Barista Flow', sito: 'https://blfrlrnz.github.io/BaristaFlow/', cosa: 'Il gestionale del bar: magazzino, produzione, lotti, HACCP',",
+"  baristaflow: {nome: 'Hestia', sito: 'https://blfrlrnz.github.io/BaristaFlow/', cosa: 'Il gestionale del bar: magazzino, produzione, lotti, HACCP',",
 "    uno: 'bar', al: 'al bar', di: 'del bar', dal: 'dal bar', tutti: 'Tutti i bar', nomeCampo: 'Nome del bar', esempio: 'Es. Bar Centrale', codice: 'Codice del bar',",
 "    dove: 'Impostazioni → Servizio e collegamenti → Attiva il servizio', limitato: 'niente lettura con Claude né fatture dalla posta'},",
 "  atlas: {nome: 'Atlas', sito: 'https://blfrlrnz.github.io/Atlas/', cosa: 'Il magazzino materiali dell’impresa edile: magazzino, officine e cantieri',",
 "    uno: 'impresa', al: 'all’impresa', di: 'dell’impresa', dal: 'dall’impresa', tutti: 'Tutte le imprese', nomeCampo: 'Nome dell’impresa', esempio: 'Es. Edilizia Rossi', codice: 'Codice dell’impresa',",
 "    dove: 'Impostazioni → Servizio → Attiva il servizio', limitato: 'l’app funziona, con l’avviso rosso in Oggi'}",
 "};",
-"const chiaviApp = () => Object.keys(ST && ST.prodotti ? ST.prodotti : {baristaflow: 1});   // le app che il ponte conosce: uno di prima della 17 solo Barista Flow",
+"const chiaviApp = () => Object.keys(ST && ST.prodotti ? ST.prodotti : {baristaflow: 1});   // le app che il ponte conosce: uno di prima della 17 solo Hestia",
 "const conAss = k => (k || 'baristaflow') === 'baristaflow' || !!(ST && ST.prodotti && ST.prodotti[k] && ST.prodotti[k].assistente);   // l'assistente: i bar, e Atlas dal ponte 18",
 "function appDi(k) {",
 "  const a = APPS[k], n = (ST && ST.prodotti && ST.prodotti[k] && ST.prodotti[k].nome) || (a && a.nome) || 'App';",
@@ -3509,7 +3509,7 @@ var PANNELLO = [
 "const salvaColl = x => { try { localStorage.setItem(COLL, JSON.stringify(x)); return true; } catch (e) { return false; } };",
 "const dimentica = () => { const x = leggiColl(); salvaColl(x && x.url ? {url: x.url} : null); };   // l'indirizzo resta, per ricollegarsi",
 "const gestito = m => Object.assign(new Error(m), {gestito: true});   // già spiegato a schermo: niente messaggio in più",
-"async function alPonte(url, corpo) {   // una richiesta all'app web del ponte, come fanno i Barista Flow dei bar",
+"async function alPonte(url, corpo) {   // una richiesta all'app web del ponte, come fanno le app Hestia dei bar",
 "  let r;",
 "  try { r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(corpo), redirect: 'follow', cache: 'no-store'}); }",
 "  catch (e) { throw new Error(navigator.onLine === false ? 'Sei senza rete: riprova quando torna.' : 'Il ponte non risponde: controlla la rete e riprova.'); }",
@@ -3745,7 +3745,7 @@ var PANNELLO = [
 "  if (UI.sheet) renderSheet();",
 "}",
 "function avvisiGravi() {",
-"  if (!ST.chiave.impostata) return ST.bar.some(b => diApp(b, 'baristaflow')) ? `<div class=\"alert\">${I.alert}<div><b>Manca la chiave API</b><p>Senza chiave i bar di Barista Flow non possono leggere le etichette con Claude.</p><button type=\"button\" class=\"btn sm dan\" data-act=\"chiave\">Imposta la chiave</button></div></div>` : '';",
+"  if (!ST.chiave.impostata) return ST.bar.some(b => diApp(b, 'baristaflow')) ? `<div class=\"alert\">${I.alert}<div><b>Manca la chiave API</b><p>Senza chiave i bar di Hestia non possono leggere le etichette con Claude.</p><button type=\"button\" class=\"btn sm dan\" data-act=\"chiave\">Imposta la chiave</button></div></div>` : '';",
 "  for (const x of [...ST.letture, ...(ST.domande || []), ...(ST.fatture || [])].sort((a, b) => b.t - a.t)) {   // dalla più recente: un errore grave conta solo se dopo non c'è stata una lettura riuscita",
 "    const k = x.esito.split(' · ')[0];",
 "    if (k === 'ok' || k === 'etichetta non leggibile') break;",
@@ -3990,7 +3990,7 @@ var PANNELLO = [
 "function sezAbbonamenti() {",
 "  const c = ST.imp;",
 "  return `<section class=\"card\" id=\"cfg-abb\"><h3>Canoni non pagati</h3>",
-"      <p class=\"hint\" style=\"margin-top:0\">Valgono per tutte le app. Quando un canone scade senza pagamento, il cliente vede un promemoria; poi il servizio si limita da solo (in Barista Flow niente lettura con Claude né fatture dalla posta, in Atlas l’avviso rosso) e infine l’app va in sola lettura. I dati restano sempre visibili ed esportabili.</p>",
+"      <p class=\"hint\" style=\"margin-top:0\">Valgono per tutte le app. Quando un canone scade senza pagamento, il cliente vede un promemoria; poi il servizio si limita da solo (in Hestia niente lettura con Claude né fatture dalla posta, in Atlas l’avviso rosso) e infine l’app va in sola lettura. I dati restano sempre visibili ed esportabili.</p>",
 "      <div class=\"g2\"><label class=\"fld\"><span>Promemoria, giorni prima</span><input type=\"text\" inputmode=\"numeric\" data-k=\"abb.preavviso\" value=\"${esc(c.preavviso)}\"></label>",
 "        <label class=\"fld\"><span>Limita dopo, giorni di ritardo</span><input type=\"text\" inputmode=\"numeric\" data-k=\"abb.limitaDopo\" value=\"${esc(c.limitaDopo)}\"></label></div>",
 "      <label class=\"fld\"><span>Sola lettura dopo, giorni di ritardo</span><input type=\"text\" inputmode=\"numeric\" data-k=\"abb.sospendiDopo\" value=\"${esc(c.sospendiDopo)}\"></label>",
@@ -4006,7 +4006,7 @@ var PANNELLO = [
 "  return `<section class=\"card\" id=\"cfg-chiave\"><h3>Chiave API</h3>",
 "      ${ST.chiave.impostata ? `<p class=\"muted\">Impostata: finisce con <b style=\"font-family:var(--mono);color:var(--ink)\">…${esc(ST.chiave.fine)}</b>. Resta nelle proprietà dello script.</p>",
 "        <div class=\"acts\"><button type=\"button\" class=\"btn\" data-act=\"prova\">Prova</button><button type=\"button\" class=\"btn\" data-act=\"chiave\">Sostituisci</button></div>`",
-"      : `<p class=\"muted\">Non ancora impostata: senza, i bar di Barista Flow non possono leggere e gli assistenti non rispondono.</p><button type=\"button\" class=\"btn pri w\" data-act=\"chiave\">Imposta la chiave</button>`}</section>",
+"      : `<p class=\"muted\">Non ancora impostata: senza, i bar di Hestia non possono leggere e gli assistenti non rispondono.</p><button type=\"button\" class=\"btn pri w\" data-act=\"chiave\">Imposta la chiave</button>`}</section>",
 "    <section class=\"card\" id=\"cfg-ass\"><h3>Assistente di Cosmos</h3>",
 "      <p class=\"spieg\" style=\"margin-top:0\">Con il fumetto in alto chiedi o fai tutto parlando: risponde Claude con questa chiave, e ogni modifica la confermi tu.${ST.console ? ` Questo mese: <b>${num(ST.console.n)}</b> ${ST.console.n === 1 ? 'richiesta' : 'richieste'}, <b>${dollari(ST.console.costo)}</b>, a parte dal costo dei clienti.` : ' Arriva con il ponte 20.'}</p></section>",
 "    <section class=\"card\" id=\"cfg\"><h3>Modello</h3>",
@@ -4016,7 +4016,7 @@ var PANNELLO = [
 "      <h3 class=\"sotto\">Ai clienti, ogni mese</h3>",
 "      <label class=\"fld\"><span>Foto per bar, se nella sua scheda non ne scrivi altre</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tetto\" value=\"${esc(c.tetto)}\" placeholder=\"${esc(p.tetto)}\" autocomplete=\"off\"></label>",
 "      <label class=\"fld\"><span>Richieste all’assistente, per i clienti con l’assistente</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tettoAiuto\" value=\"${esc(c.tettoAiuto ?? '')}\" placeholder=\"${esc(p.tettoAiuto ?? 100)}\" autocomplete=\"off\"></label>",
-"      <p class=\"hint\" style=\"margin-top:-6px\">L’assistente gestisce l’app del cliente parlando, in Barista Flow e in Atlas: legge i dati, prepara registrazioni e modifiche che il cliente conferma con un tocco o con un «sì». 0 lo spegne per tutti.</p>",
+"      <p class=\"hint\" style=\"margin-top:-6px\">L’assistente gestisce l’app del cliente parlando, in Hestia e in Atlas: legge i dati, prepara registrazioni e modifiche che il cliente conferma con un tocco o con un «sì». 0 lo spegne per tutti.</p>",
 "      <label class=\"fld\"><span>Domande alla chat Aiuto, per i clienti senza assistente</span><input type=\"text\" inputmode=\"numeric\" data-k=\"cl.tettoSoloAiuto\" value=\"${esc(c.tettoSoloAiuto ?? '')}\" placeholder=\"${esc(p.tettoSoloAiuto ?? 30)}\" autocomplete=\"off\"></label>",
 "      <p class=\"hint\" style=\"margin-top:-6px\">La chat Aiuto risponde solo su come si usa l’app, senza vedere i dati del cliente. Ogni domanda finisce nel foglio «Letture» con il suo costo; 0 la spegne.</p>",
 "      <h3 class=\"sotto\">Costo stimato</h3>",
@@ -4133,7 +4133,7 @@ var PANNELLO = [
 "  indirizzo: () => ({titolo: 'Indirizzo del servizio',",
 "    corpo: `<p>È l’URL dell’app web del ponte, quello di questa pagina: finisce con <b>/exec</b>. Lo trovi anche nell’editor di Apps Script, in Esegui il deployment → Gestisci deployment.</p>",
 "      <label class=\"fld\"><span>URL dell’app web</span><input type=\"url\" data-k=\"indirizzo\" value=\"${esc(ST.imp.indirizzo)}\" placeholder=\"https://script.google.com/macros/s/…/exec\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></label>",
-"      <p class=\"hint\">Va ai clienti insieme al codice: nella loro app (Barista Flow, Atlas) è l’«Indirizzo del servizio».</p>",
+"      <p class=\"hint\">Va ai clienti insieme al codice: nella loro app (Hestia, Atlas) è l’«Indirizzo del servizio».</p>",
 "      <p class=\"err\" id=\"ferr\" role=\"alert\"></p>`,",
 "    piede: '<button type=\"button\" class=\"btn pri\" data-act=\"salva-indirizzo\">Salva</button>'}),",
 "  nuovo: s => {",
@@ -4339,7 +4339,7 @@ var PANNELLO = [
 "}",
 "function messaggio(b) {   // il messaggio per attivare l'app del cliente: indirizzo e codice, con dove si scrivono",
 "  const A = appB(b);",
-"  if (A.k === 'baristaflow') return ['Barista Flow · Attivazione del servizio', 'In Barista Flow apri Impostazioni → Servizio e collegamenti → Attiva il servizio e scrivi:', '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', 'Codice del bar:', b.codice, '', 'Il codice vale solo per il tuo bar: non condividerlo.'].join('\\n');",
+"  if (A.k === 'baristaflow') return ['Hestia · Attivazione del servizio', 'In Hestia apri Impostazioni → Servizio e collegamenti → Attiva il servizio e scrivi:', '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', 'Codice del bar:', b.codice, '', 'Il codice vale solo per il tuo bar: non condividerlo.'].join('\\n');",
 "  return [`${A.nome} · Attivazione del servizio`, ...(A.sito ? [`L’app: ${A.sito}`, ''] : []), `In ${A.nome} apri ${A.dove} e scrivi:`, '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', A.codice + ':', b.codice, '', `Il codice vale solo per la tua ${A.uno}: non condividerlo.`].join('\\n');",
 "}",
 "async function copia(t) {",

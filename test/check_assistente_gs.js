@@ -53,7 +53,7 @@ api.reply = () => msg([{type: 'text', text: 'Guardo i lotti.'}, {type: 'tool_use
 r = post(domanda('Quali lotti ho fatto ad agosto?'));
 const b = api.calls.at(-1).body;
 check(api.calls.length === 1 && b.model === 'claude-haiku-5-5' && b.max_tokens >= 1000 && b.output_config.effort === 'medium' && !b.output_config.format, `a Claude: modello e impegno delle impostazioni, risposta libera (${b.model}, ${b.output_config.effort})`);
-check(Array.isArray(b.system) && b.system.length === 2 && /assistente di Barista Flow/.test(b.system[0].text) && /non inventare mai numeri/.test(b.system[0].text) && b.system[1].text === SISTEMA, 'le regole del ponte davanti, poi le istruzioni dell’app');
+check(Array.isArray(b.system) && b.system.length === 2 && /assistente di Hestia/.test(b.system[0].text) && /non inventare mai numeri/.test(b.system[0].text) && b.system[1].text === SISTEMA, 'le regole del ponte davanti, poi le istruzioni dell’app');
 check(JSON.stringify(b.tools) === JSON.stringify(STRUMENTI) && b.messages.length === 1 && b.messages[0].content.length === 1 && b.messages[0].content[0].text === 'Quali lotti ho fatto ad agosto?', 'strumenti e domanda passano come sono');
 check(b.system[1].cache_control?.type === 'ephemeral' && !b.system[0].cache_control && b.messages[0].content[0].cache_control?.type === 'ephemeral' && b.max_tokens === 8000,
       'cache dei prompt: il segno sull’ultimo blocco delle istruzioni e sull’ultimo messaggio; fino a 8000 token, ragionamento compreso');
@@ -112,7 +112,7 @@ api.reply = () => msg([PENSA, {type: 'text', text: 'Vai in Acquisti e tocca Regi
 r = post(aiuto('Come registro una fattura?'));
 const ba = api.calls.at(-1).body;
 check(r.ok && r.contenuto.length === 1 && r.contenuto[0].type === 'text' && r.rimaste === 29, `chat Aiuto: risponde solo con il testo (niente strumenti né ragionamento), una domanda su 30 (${JSON.stringify(r).slice(0, 140)})`);
-check(/chat Aiuto di Barista Flow/.test(ba.system[0].text) && /Non vedi i dati del bar/.test(ba.system[0].text) && !ba.tools && ba.max_tokens === 4000 && ba.system[1].cache_control,
+check(/chat Aiuto di Hestia/.test(ba.system[0].text) && /Non vedi i dati del bar/.test(ba.system[0].text) && !ba.tools && ba.max_tokens === 4000 && ba.system[1].cache_control,
       'chat Aiuto: regole sue (niente dati, niente azioni), nessuno strumento, risposte più corte, cache anche qui');
 L = F.sheets.Letture.rows.at(-1);
 check(L[1] === 'Bar Semplice' && L[3] === 'aiuto' && L[8] === 'ok', `nel registro «Letture» come «aiuto» (${JSON.stringify(L)})`);

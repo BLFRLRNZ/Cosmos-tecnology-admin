@@ -41,7 +41,7 @@ check(righe[0] === 'Buongiorno Mario Rossi,' && righe.includes('L’app: https:/
 let b = cl(AT);
 check(b.mail && b.mail.a === 'info@edilsud.it' && b.mail.t === adesso && r.stato && r.stato.bar.find(x => x.codice === AT).mail.t === adesso, 'la console sa a chi e quando è partita');
 
-// Barista Flow, senza email: la console la manda insieme, il ponte la scrive nel foglio e poi manda
+// Hestia, senza email: la console la manda insieme, il ponte la scrive nel foglio e poi manda
 r = P('aggiungi', {nome: 'Bar <Centrale> & co', piano: 'mensile', canone: '39', inizio: '2026-12-14'});
 const BF = r.codice;
 r = P('email-attivazione', {codice: BF});
@@ -51,8 +51,8 @@ check(r.ok === false && /non sembra giusta/.test(r.messaggio) && riga(BF)[11] ==
 r = P('email-attivazione', {codice: BF, email: '  Bar@Centrale.it '});
 m = s.inviate[1] || {};
 check(r.ok && riga(BF)[11] === 'bar@centrale.it' && r.stato.bar.find(x => x.codice === BF).email === 'bar@centrale.it' && m.to === 'bar@centrale.it', 'l’email che mancava va nel foglio, e lì parte');
-check(m.subject === 'Barista Flow · Attivazione del servizio' && m.htmlBody.includes('href="https://blfrlrnz.github.io/BaristaFlow/"') && m.htmlBody.includes('Impostazioni → Servizio e collegamenti → Attiva il servizio') && m.htmlBody.includes('Codice del bar'),
-  'Barista Flow: il suo link, il suo percorso, «Codice del bar»');
+check(m.subject === 'Hestia · Attivazione del servizio' && m.htmlBody.includes('href="https://blfrlrnz.github.io/BaristaFlow/"') && m.htmlBody.includes('Impostazioni → Servizio e collegamenti → Attiva il servizio') && m.htmlBody.includes('Codice del bar'),
+  'Hestia: il suo link, il suo percorso, «Codice del bar»');
 check(m.htmlBody.includes('Buongiorno,<br>') && m.htmlBody.includes('per Bar &lt;Centrale&gt; &amp; co.') && !m.htmlBody.includes('<Centrale>') && m.body.includes('per Bar <Centrale> & co.'),
   'senza referente «Buongiorno,»; il nome nell’HTML non diventa codice, nel testo resta com’è');
 
