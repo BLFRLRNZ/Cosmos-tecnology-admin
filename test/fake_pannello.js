@@ -23,11 +23,40 @@ const UrlFetchApp = {fetch: (url, o) => {
   if (/RIFIUTATA/.test(key)) return err(401, 'authentication_error', 'invalid x-api-key');
   if (!/^claude-(haiku|sonnet)-5-5$/.test(body.model)) return err(404, 'not_found_error', 'model: ' + body.model);
   if (modo === 'crediti') return err(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.');
+  if (Array.isArray(body.system) && /^Sei l’assistente di Cosmos/.test(body.system[0].text)) return reply(200, assistenteFinto(body));   // l'assistente della console
   const piccola = body.max_tokens === 64;
   return reply(200, {id: 'msg_1', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn',
     content: [{type: 'text', text: piccola ? 'ok' : JSON.stringify(BASE)}], usage: piccola ? {input_tokens: 14, output_tokens: 2} : {input_tokens: 3200, output_tokens: 420}});
 }};
 const src = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'claude-ponte.gs'), 'utf8');
+
+// l'assistente della console, finto: dalla domanda sceglie uno strumento; dal risultato scrive la risposta (o «Confermi?»)
+const testoDi = c => typeof c === 'string' ? c : c.filter(b => b.type === 'text').map(b => b.text).join('\n');
+function assistenteFinto(body) {
+  const m = body.messages, u = m[m.length - 1], usage = {input_tokens: 9000, output_tokens: 180, cache_read_input_tokens: 6000};
+  const msg = (content, stop) => ({id: 'msg_a', type: 'message', role: 'assistant', model: body.model, stop_reason: stop || 'end_turn', content, usage});
+  const risultato = Array.isArray(u.content) && u.content.find(b => b.type === 'tool_result');
+  if (risultato) {
+    const uso = m[m.length - 2].content.find(b => b.type === 'tool_use'), r = JSON.parse(risultato.content);
+    if (r.errore) return msg([{type: 'text', text: r.errore}]);
+    if (uso.name === 'cerca_clienti') return msg([{type: 'text', text: r.quanti ? `Da seguire ce ne sono ${r.quanti}: ${r.clienti.map(c => `**${c.nome}** (${c.stato.toLowerCase()})`).join(', ')}.` : 'Nessuno da seguire: tutti in regola.'}]);
+    if (uso.name === 'incassi') return msg([{type: 'text', text: `Quest’anno hai incassato ${r.totale}.`}]);
+    if (uso.name === 'apri') return msg([{type: 'text', text: 'Ecco la scheda.'}]);
+    if (r.preparato) return msg([{type: 'text', text: `Ho preparato il riepilogo: ${r.riepilogo}. Confermi?`}]);
+    return msg([{type: 'text', text: 'Fatto il controllo.'}]);
+  }
+  const q = testoDi(u.content).replace(/^\[Console\][^\n]*\n\n/, '').trim(), uso = (name, input) => msg([{type: 'thinking', thinking: 'Uso ' + name + '.', signature: 'firma-' + name},
+    {type: 'tool_use', id: 'tu_' + Math.random().toString(36).slice(2, 8), name, input}], 'tool_use');
+  let x;
+  if (/da seguire/i.test(q)) return uso('cerca_clienti', {stato: 'da_seguire'});
+  if (/incassat/i.test(q)) return uso('incassi', {});
+  if ((x = /pagamento di (.+?)\??$/i.exec(q))) return uso('registra_pagamento', {cliente: x[1]});
+  if ((x = /email di attivazione a (.+?)\??$/i.exec(q))) return uso('manda_email_attivazione', {cliente: x[1]});
+  if ((x = /^elimina (.+?)\??$/i.exec(q))) return uso('elimina_cliente', {cliente: x[1]});
+  if ((x = /scheda di (.+?)\??$/i.exec(q))) return uso('apri', {schermata: 'cliente', cliente: x[1]});
+  if (/avviso/i.test(q)) return uso('salva_avviso', {testo: 'Lunedì mattina il servizio si aggiorna: le app funzionano lo stesso.', a: 'tutti', app: 'tutte'});
+  return msg([{type: 'text', text: 'Posso aiutarti con clienti, pagamenti, avvisi e impostazioni.'}]);
+}
 const s = crea(src, {SpreadsheetApp: F.app, UrlFetchApp, attivo: () => chi, email: OWNER});
 
 // google.script.run come lo mette Google nelle pagine di HtmlService: withSuccessHandler/withFailureHandler e poi la funzione

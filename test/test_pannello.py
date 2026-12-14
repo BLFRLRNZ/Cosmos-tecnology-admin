@@ -59,6 +59,8 @@ def aperto(pg): return pg.locator("#sheet").is_visible()
 def testo(pg, sel): return T(pg.locator(sel).inner_text())
 CHIUDI = "#sheet .sh-head [data-act=chiudi]"
 def sub(pg, v): pg.click(f"#sheet [data-act=sub][data-v={v}]"); pg.wait_for_timeout(80)
+def sezione(pg, k):   # Impostazioni → una sezione (sul telefono dall'elenco, su schermo grande accanto)
+    pg.locator("[data-act=tab][data-v=impostazioni]:visible").first.click(); pg.click(f".setidx [data-act=sez][data-v={k}]"); pg.wait_for_timeout(120)
 def riga_bar(codice): return next((x for x in stato()["sheets"]["Bar"] if x[1] == codice), None)
 
 try:
@@ -304,11 +306,19 @@ try:
 
         # ---------- impostazioni: regole, riepilogo per email, Claude ----------
         pg.click("[data-act=tab][data-v=impostazioni]:visible")
+        check(pg.locator(".setidx .row").count() == 6 and pg.locator(".imp-sez").is_hidden() and [T(x) for x in pg.locator(".setidx .row .m b").all_inner_texts()] == ["Il ponte", "Abbonamenti", "Claude", "Email", "App sul telefono", "Aspetto"],
+              "Impostazioni sul telefono: l’elenco delle sezioni, ognuna con il suo riassunto")
+        pg.screenshot(path=str(DIR / "09a_impostazioni.png"), style=SENZA_TOAST)
+        sezione(pg, "abbonamenti")
+        check(pg.locator(".setidx").is_hidden() and testo(pg, ".imp-sez .sez-tit") == "Abbonamenti" and pg.locator(".imp-sez .indietro").is_visible(), "una sezione alla volta, con «Impostazioni» per tornare")
         pg.fill("[data-k='abb.limitaDopo']", "40"); clic(pg, "[data-act=salva-abb]")
         check("dopo la limitazione" in testo(pg, "#abb-err"), "limitare dopo aver sospeso: errore")
         pg.fill("[data-k='abb.limitaDopo']", "25"); pg.fill("[data-k='abb.contatto']", "Luca · 333 1234567"); clic(pg, "[data-act=salva-abb]")
         imp = json.loads(stato()["props"]["IMPOSTAZIONI"])
         check("salvate" in toast(pg) and imp["limitaDopo"] == 25 and imp["contatto"] == "Luca · 333 1234567" and bar_app(cL)["servizio"]["fase"] == "ritardo" and bar_app(cL)["contatto"] == "Luca · 333 1234567", "limita dopo 25 giorni: Caffè Roma torna in ritardo; il bar vede il tuo contatto")
+        pg.click(".imp-sez .indietro"); pg.wait_for_timeout(100)
+        check(pg.locator(".setidx").is_visible() and "Limitato dopo 25 giorni, sola lettura dopo 30" in testo(pg, ".setidx [data-v=abbonamenti]"), "di nuovo nell’elenco, con il riassunto aggiornato")
+        sezione(pg, "email")
         pg.check("[data-k='em.emailAttiva']"); pg.select_option("[data-k='em.emailOra']", "7"); clic(pg, "[data-act=salva-email]")
         tr = stato()["triggers"]
         check("alle 07:00" in toast(pg) and len([x for x in tr if x["fn"] == "riepilogoGiornaliero"]) == 1 and tr[0]["h"] == 7 and tr[0]["tz"] == "Europe/Rome", "riepilogo acceso: ogni mattina alle 7, ora italiana")
@@ -317,6 +327,8 @@ try:
         check(OWNER in toast(pg) and mail["to"] == OWNER and "Bar Stazione" in mail["htmlBody"] and "ritardo" in mail["subject"], f"prova del riepilogo: «{mail['subject']}»")
         pg.uncheck("[data-k='em.emailAttiva']"); clic(pg, "[data-act=salva-email]")
         check("spento" in toast(pg) and not stato()["triggers"], "riepilogo spento: niente attivatore")
+        check(f"Partono da {OWNER}" in testo(pg, "#cfg-email-clienti"), "Email: si legge da quale account partono le email ai clienti")
+        sezione(pg, "claude")
         pg.fill("[data-k='cl.modello']", "claude-inventato-1"); clic(pg, "[data-act=salva-imp]")
         check("non conosce" in testo(pg, "#cfg-err"), "modello sconosciuto: non si salva")
         check(pg.locator("[data-k='cl.tettoAiuto']").get_attribute("placeholder") == "100", "le domande all'assistente: di partenza 100")
@@ -329,6 +341,7 @@ try:
 
         # ---------- il ponte si aggiorna dalla console: lo scarica lui da GitHub ----------
         VP = int(re.search(r"^var VERSIONE = (\d+);", (ROOT / "apps-script" / "claude-ponte.gs").read_text(encoding="utf-8"), re.M).group(1))
+        sezione(pg, "ponte")
         check(testo(pg, "#cfg-ponte .ver b") == f"Versione {VP}" and testo(pg, "#cfg-ponte .ver .chip.okk") == "Aggiornato" and "Nello script su Google" not in testo(pg, "#cfg-ponte")
               and "Non serve ricopiare niente su Google" in testo(pg, "#cfg-ponte") and pg.locator("#cfg-ponte [data-act=aggiorna-ponte]").inner_text().strip() == "Controlla se c’è una versione nuova",
               "Impostazioni: il ponte, la sua versione «Aggiornato», che non va ricopiato su Google, e «Controlla se c’è una versione nuova»")
@@ -471,12 +484,12 @@ try:
         bg = lambda: pg.evaluate("getComputedStyle(document.body).backgroundColor")
         GRAFITE, CHIARO = "rgb(14, 17, 20)", "rgb(242, 243, 245)"
         check(bg() == GRAFITE and pg.evaluate("document.documentElement.dataset.theme") == "dark", "di serie il tema grafite, anche con il telefono in chiaro")
-        pg.click("[data-act=tab][data-v=impostazioni]:visible"); pg.click("#cfg-tema [data-act=tema][data-v=light]"); pg.wait_for_timeout(120)
+        sezione(pg, "aspetto"); pg.click("#cfg-tema [data-act=tema][data-v=light]"); pg.wait_for_timeout(120)
         check(bg() == CHIARO and pg.evaluate("localStorage.getItem('cosmos-tema')") == "light" and pg.locator("#cfg-tema [aria-pressed=true]").inner_text() == "Chiaro", "Impostazioni → Aspetto → Chiaro")
         pg.screenshot(path=str(DIR / "11_chiaro.png"), full_page=True, style=SENZA_TOAST)
         pg.reload(); pg.wait_for_selector(".tabs button")
         check(bg() == CHIARO and pg.locator(".tabs [aria-current=page]").get_attribute("data-v") == "app", "riaprendo la console resta chiara, sulla casa delle app")
-        pg.click("[data-act=tab][data-v=impostazioni]:visible"); pg.click("#cfg-tema [data-act=tema][data-v=auto]")
+        sezione(pg, "aspetto"); pg.click("#cfg-tema [data-act=tema][data-v=auto]")
         pg.emulate_media(color_scheme="dark"); pg.wait_for_timeout(150); scuro = bg()
         pg.emulate_media(color_scheme="light"); pg.wait_for_timeout(150)
         check(scuro == GRAFITE and bg() == CHIARO, "«Come il dispositivo»: segue il tema del telefono")
@@ -514,7 +527,12 @@ try:
         check(len(cols) == 2 and cols[1]["x"] > cols[0]["x"] + 200 and abs(cols[1]["y"] - cols[0]["y"]) < 4, "Incassi: quello da incassare e quello incassato, uno accanto all’altro")
         pg.screenshot(path=str(DIR / "14_computer_incassi.png"), style=SENZA_TOAST)
         pg.click(".tabs [data-v=impostazioni]"); pg.wait_for_timeout(150)
-        check(pg.locator("#cfg-abb").bounding_box()["x"] != pg.locator("#cfg").bounding_box()["x"], "Impostazioni: le schede in due colonne")
+        el, sz = pg.locator(".setidx").bounding_box(), pg.locator(".imp-sez").bounding_box()
+        check(sz["x"] > el["x"] + el["width"] and abs(sz["y"] - el["y"]) < 4 and testo(pg, ".imp-sez .sez-tit") == "Il ponte" and pg.locator(".setidx .row.sel[data-v=ponte]").count() == 1 and pg.locator(".imp-sez .indietro").is_hidden(),
+              "Impostazioni su schermo grande: l’elenco a sinistra e accanto la prima sezione, evidenziata")
+        pg.click(".setidx [data-v=claude]"); pg.wait_for_timeout(150)
+        check(testo(pg, ".imp-sez .sez-tit") == "Claude" and pg.locator(".setidx").is_visible() and pg.locator(".setidx .row.sel[data-v=claude]").count() == 1, "un’altra sezione: l’elenco resta, cambia quella accanto")
+        pg.screenshot(path=str(DIR / "14b_computer_impostazioni.png"), style=SENZA_TOAST)
         pg.click(".tabs [data-v=clienti]")
         pg.set_viewport_size({"width": 820, "height": 1180}); pg.wait_for_timeout(150)
         check(pg.locator("#tabs").bounding_box()["y"] > 1000 and pg.locator(".top").is_visible(), "iPad in verticale: le sezioni tornano in basso")

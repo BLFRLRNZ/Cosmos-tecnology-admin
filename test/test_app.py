@@ -59,8 +59,10 @@ def scrivi_y4m(testo, dove, W=640, H=480):   # un video per la fotocamera finta 
     with open(dove, "wb") as f:
         f.write(f"YUV4MPEG2 W{W} H{H} F10:1 Ip A1:1 C420jpeg\n".encode())
         for _ in range(5): f.write(b"FRAME\n" + bytes(y) + bytes([128]) * (W * H // 2))
-def nuovo_codice(con):   # dalla console su Google: Impostazioni → Collega un dispositivo
-    con.click(".tabs [data-v=impostazioni]")
+def telefono(pg):   # Impostazioni → App sul telefono
+    pg.locator("[data-act=tab][data-v=impostazioni]:visible").first.click(); pg.click(".setidx [data-act=sez][data-v=telefono]"); pg.wait_for_timeout(120)
+def nuovo_codice(con):   # dalla console su Google: Impostazioni → App sul telefono → Collega un dispositivo
+    telefono(con)
     clic(con, "#cfg-app [data-act=abbina-nuovo]")
     return con.locator("#ab-codice-nuovo").inner_text().replace(" ", "").strip()
 
@@ -79,9 +81,9 @@ try:
         con = cctx.new_page(); ascolta(con, "console")
         con.goto(PONTE)
         con.wait_for_selector(".tabs button")
-        con.click(".tabs [data-v=impostazioni]")
+        telefono(con)
         card = testo(con, "#cfg-app")
-        check(con.locator("#cfg-app").count() == 1 and con.locator("#v-imp, .hero + #cfg-app, #app > section.hero + section#cfg-app").count() >= 1, "console su Google: «App sul telefono» in cima alle Impostazioni")
+        check(con.locator("#cfg-app").count() == 1 and con.locator("#v-imp, .hero + #cfg-app, #app > section.hero + section#cfg-app").count() >= 1, "console su Google: Impostazioni → «App sul telefono», la sua sezione")
         check("blfrlrnz.github.io/Cosmos-tecnology-admin" in card and con.locator("#cfg-app .row").count() == 0, "la card dice dove si apre l’app; ancora nessun dispositivo")
 
         # l'app sull'iPhone, la prima volta
@@ -145,7 +147,15 @@ try:
         check(tel.locator("#abbina").count() == 0 and "1 cliente" in testo(tel, "#app") and tel.locator("#le-app .row").count() == 2, "riaprendo l’app: già collegata, sulla casa delle app (Barista Flow e Atlas)")
         tel.click(".tabs [data-v=clienti]")
         check("Bar Prova" in testo(tel, "#app"), "in Clienti il cliente nuovo")
-        tel.click("[data-act=tab][data-v=impostazioni]:visible")   # sul telefono: l’ingranaggio in alto
+        # l'assistente dall'app: le domande passano dal ponte con la chiave del dispositivo
+        urllib.request.urlopen(urllib.request.Request(BASE + "/__rpc", data=json.dumps({"fn": "pannello", "args": ["chiave", {"chiave": "sk-ant-api03-Buona0123456789abcdefghij-K7Qz"}]}).encode(), method="POST")).read()
+        tel.click("[data-act=aggiorna]:visible"); attendi(tel)
+        tel.click(".top .ass-btn"); tel.wait_for_selector("#ass-q")
+        tel.fill("#ass-q", "Chi è da seguire oggi?"); tel.press("#ass-q", "Enter")
+        tel.wait_for_function("!AS.busy && document.querySelector('#sheet .ass-log .ass-ai')"); tel.wait_for_timeout(100)
+        check("Nessuno da seguire" in testo(tel, "#sheet .ass-log") or "Da seguire" in testo(tel, "#sheet .ass-log"), f"dall’app sull’iPhone l’assistente risponde, passando dal ponte con la chiave del dispositivo ({testo(tel, '#sheet .ass-log')[:80]})")
+        tel.click("#sheet .sh-head [data-act=chiudi]")
+        telefono(tel)   # sul telefono: l’ingranaggio in alto, poi «App sul telefono»
         check("iPhone di Lorenzo (questo)" in testo(tel, "#cfg-app"), "nell’app, in Impostazioni: «(questo)» accanto al telefono")
         tel.screenshot(path=str(DIR / "04_impostazioni.png"), full_page=True, style=SENZA_TOAST)
 
@@ -171,7 +181,7 @@ try:
         mac.screenshot(path=str(DIR / "05_computer_scuro.png"), style=SENZA_TOAST)
 
         # scollegato dalla console su Google: alla richiesta dopo torna alla schermata del codice
-        con.click(".tabs [data-v=impostazioni]"); con.click("[data-act=aggiorna]:visible"); attendi(con)
+        telefono(con); con.click("[data-act=aggiorna]:visible"); attendi(con)
         riga = con.locator("#cfg-app .row", has_text="Mac dello studio")
         riga.locator("[data-act=scollega-disp]").click()
         check(riga.locator("[data-act=scollega-disp]").inner_text() == "Sicuro?" and len(dispositivi()) == 2, "scollega: il primo tocco chiede conferma sul pulsante")

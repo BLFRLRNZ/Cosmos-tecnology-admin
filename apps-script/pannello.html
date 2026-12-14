@@ -278,6 +278,91 @@ button.row:hover:not([disabled]){background:color-mix(in srgb,var(--ink) 4%,tran
 .conf{margin:12px 0 0;padding:14px;border-radius:16px;background:var(--surf3)}
 .conf p{font-size:14.5px;line-height:1.45}
 .sheet .conf input[type=email]{background-color:var(--surf2)}
+/* impostazioni in sezioni: sul telefono l'elenco, poi una sezione alla volta */
+.setidx .row .ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--surf2);color:var(--ink2);flex:none}
+.setidx .row .ico svg.i{width:20px;height:20px}
+.setidx .row .ico.red{background:var(--redbg);color:var(--red)}
+.setidx .row .ico.amb{background:var(--ambbg);color:var(--amb)}
+.setidx .row.sel{background:transparent}
+.setidx .row.sel .chev{color:var(--ink3)}
+.imp.aperta>.hero,.imp.aperta .setidx{display:none}
+.imp:not(.aperta) .imp-sez{display:none}
+.imp-sez>.indietro{display:inline-flex;align-items:center;gap:2px;margin:4px 0 2px -8px;padding:6px 10px 6px 4px;border:0;border-radius:12px;background:none;color:var(--ink2);font:500 15px/1.2 var(--f);cursor:pointer}
+.imp-sez>.indietro:hover{color:var(--ink);background:var(--surf2)}
+.imp-sez>.indietro svg.i{width:20px;height:20px}
+.sez-tit{margin:6px 0 16px;font-size:30px;font-weight:300;letter-spacing:-.02em;line-height:1.15}
+.card h3.sotto{margin:24px -16px 12px;padding:18px 16px 0;border-top:1px solid var(--line)}
+/* l'assistente: il fumetto in alto (sul telefono) o nella colonna, la chat, i riepiloghi da confermare */
+.iconbtn.ass-btn{color:var(--acct)}
+.iconbtn.ass-btn[hidden],.tabs>.nav-ass{display:none}   /* sul telefono il fumetto sta in alto, non fra le sezioni in basso */
+.ass-barra{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:28px}
+.ass-barra .lnk{font-size:14px;font-weight:550;color:var(--ink2)}
+.ass-barra .lnk:disabled{opacity:.5;cursor:default}
+.ass-leggi{display:inline-flex;align-items:center;gap:6px}
+.ass-leggi svg.i{width:17px;height:17px}
+.ass-intro{display:grid;gap:14px}
+.ass-intro>.btn{justify-self:start}
+.ass-big{margin:0;font-size:17px;line-height:1.5;color:var(--ink)}
+.ass-intro .hint{margin:0}
+.ass-sugg{display:flex;flex-wrap:wrap;gap:8px}
+.dchip{appearance:none;min-height:40px;padding:8px 14px;border:0;border-radius:999px;background:var(--surf2);color:var(--ink);font:500 14px/1.3 var(--f);text-align:left;cursor:pointer}
+.dchip:hover{background:var(--surf3)}
+.ass-log{display:grid;gap:16px;padding-bottom:4px}
+.ass-tu{justify-self:end;max-width:86%;padding:10px 15px;border-radius:20px 20px 6px 20px;background:var(--acc);color:var(--onacc);font-size:16px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.ass-ai{display:grid;gap:10px;font-size:16px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.ass-ai p{margin:0}
+.ass-ai ul{margin:0;padding-left:22px}
+.ass-ai li+li{margin-top:3px}
+.ass-err p:first-child{color:var(--red)}
+.ass-dots{display:inline-flex;gap:5px;padding:6px 0}
+.ass-dots i{width:8px;height:8px;border-radius:50%;background:var(--ink3);animation:assPunto 1.1s infinite ease-in-out}
+.ass-dots i:nth-child(2){animation-delay:.15s}
+.ass-dots i:nth-child(3){animation-delay:.3s}
+@keyframes assPunto{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.ass-carta{display:grid;gap:8px;padding:14px 14px 12px;border-radius:18px;background:var(--surf2);box-shadow:inset 0 0 0 1px var(--line)}
+.ass-carta-h{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:650;color:var(--acct)}
+.ass-carta-h svg.i{width:16px;height:16px;stroke-width:2.4}
+.ass-carta-t{font-size:16px;line-height:1.35;font-weight:650}
+.ass-carta dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:14.5px;line-height:1.4}
+.ass-carta dt{color:var(--ink2)}
+.ass-carta dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.ass-carta-esito{margin:0;font-size:14.5px;color:var(--ink2)}
+.ass-carta .err{margin:0}
+.ass-carta-az{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.ass-carta-az .btn{flex:1 1 auto;height:46px}
+.sheet .ass-carta .btn:not(.pri):not(.dan){background:var(--surf3)}
+.ass-carta.s-fatta .ass-carta-h{color:var(--good)}
+.ass-carta.s-errore .ass-carta-h{color:var(--red)}
+.ass-carta.s-lasciata,.ass-carta.s-scartata{background:transparent}
+.ass-carta.s-lasciata .ass-carta-h,.ass-carta.s-scartata .ass-carta-h{color:var(--ink3)}
+.ass-carta.s-lasciata :is(dl,.ass-carta-t),.ass-carta.s-scartata :is(dl,.ass-carta-t){opacity:.55}
+.ass-carta.rossa.s-attesa{background:var(--redbg);box-shadow:none}
+.ass-carta.rossa.s-attesa .ass-carta-h{color:var(--red)}
+.ass-carta .btn.dan{background:#c4372d;color:#fff}   /* bianco su rosso scuro: si legge anche nel tema grafite */
+.sh-foot .ass-piede{flex:1 1 100%;display:grid;gap:8px;min-width:0}
+.ass-in{display:flex;align-items:flex-end;gap:10px}
+.ass-in textarea{flex:1;min-width:0;min-height:48px;max-height:140px;margin:0;padding:13px 16px;resize:none;border:0;border-radius:24px;background:var(--surf2);color:var(--ink);font:inherit;font-size:16px;line-height:1.3}
+.ass-in textarea:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--acc)}
+.sh-foot .ass-in .btn{flex:none;width:48px;height:48px;padding:0;border-radius:50%}
+.ass-in .btn svg.i{width:22px;height:22px;stroke-width:2}
+.sh-foot .ass-in .ass-mic{background:var(--surf2);color:var(--ink)}
+.sh-foot .ass-in .ass-mic.on{background:var(--red);color:#fff;animation:assAscolta 1.6s ease-out infinite}
+@keyframes assAscolta{0%{box-shadow:0 0 0 0 rgba(216,68,58,.45)}100%{box-shadow:0 0 0 14px rgba(216,68,58,0)}}
+.ass-voce{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--accs);color:var(--acct);font-size:14.5px;font-weight:600}
+.ass-voce[hidden]{display:none}
+.ass-voce .t{flex:1;min-width:0;color:var(--ink)}
+.ass-voce .lnk{flex:none;min-height:34px;padding:0 12px}
+.ass-onda{display:inline-flex;align-items:center;gap:3px;height:18px}
+.ass-onda i{width:3px;height:6px;border-radius:2px;background:currentColor;opacity:.5}
+.ass-voce[data-stato=ascolto] .ass-onda i{animation:assOnda .9s ease-in-out infinite;opacity:1}
+.ass-voce[data-stato=ascolto] .ass-onda i:nth-child(2){animation-delay:.15s}
+.ass-voce[data-stato=ascolto] .ass-onda i:nth-child(3){animation-delay:.3s}
+.ass-voce[data-stato=ascolto] .ass-onda i:nth-child(4){animation-delay:.45s}
+.ass-voce[data-stato=parlo] .ass-onda i{animation:assOnda 1.3s ease-in-out infinite;opacity:.8}
+@keyframes assOnda{0%,100%{height:5px}50%{height:16px}}
+.ass-torna{display:inline-flex;align-items:center;gap:2px;margin:0 0 10px -4px;color:var(--ink2);font-weight:550}
+.ass-torna svg.i{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.sh-foot .ass-in .ass-mic.on,.ass-dots i,.ass-voce .ass-onda i{animation:none}}
 .ver{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:17px}
 #cfg-ponte .spieg{margin:8px 0 0}
 #cfg-ponte .btn.w{margin-top:14px}
@@ -357,8 +442,14 @@ body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
   .colonne>.col+.col{margin-top:0}
   .colonne>.col>h2:first-child,.colonne>.col>.hd:first-child{margin-top:0}
   .colonne>.col>h2:first-child{min-height:40px}   /* alla stessa altezza della testata con il pulsante, nell'altra colonna */
-  .griglia-imp{columns:2;column-gap:16px}
-  .griglia-imp>.card{break-inside:avoid}
+  /* le impostazioni: l'elenco delle sezioni a sinistra, quella scelta accanto */
+  .imp.aperta>.hero{display:block}
+  .imp-corpo{display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr);gap:0 36px;align-items:start}
+  .imp .setidx,.imp.aperta .setidx{display:block;position:sticky;top:24px}
+  .imp .imp-sez,.imp:not(.aperta) .imp-sez{display:block}
+  .imp-sez>.indietro{display:none}
+  .setidx .row.sel{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+  .setidx .row.sel .chev{color:var(--acct)}
 }
 /* schermi grandi (iPad in orizzontale, computer): le sezioni a sinistra, la pagina larga */
 @media (min-width:1000px){
@@ -371,6 +462,10 @@ body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
   body.con-nav #toast{left:var(--nav);bottom:28px}
   .tabs{top:0;left:0;right:auto;bottom:0;width:var(--nav);max-width:none;height:auto;margin:0;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:calc(env(safe-area-inset-top) + 22px) 14px 16px;border-radius:0;background:color-mix(in srgb,var(--surf) 55%,var(--bg));box-shadow:inset -1px 0 0 var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
   .tabs .nav-top{display:flex;align-items:center;gap:11px;margin:0 6px 24px}
+  .tabs .nav-top{order:-2}
+  .tabs .nav-ass{order:-1;display:flex;align-items:center;gap:12px;height:46px;margin:0 0 16px;padding:0 14px;border:0;border-radius:14px;background:var(--accs);color:var(--acct);font:600 15px var(--f);cursor:pointer}
+  .tabs .nav-ass svg.i{width:21px;height:21px}
+  .tabs .nav-ass:hover,.tabs .nav-ass[aria-current]{background:color-mix(in srgb,var(--acc) 24%,transparent)}
   .tabs>button,.tabs>button.side-only{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;height:46px;padding:0 12px;border-radius:14px;font-size:15px;font-weight:500}
   .tabs>button svg.i{width:21px;height:21px}
   .tabs>button:hover{background:var(--surf2);color:var(--ink)}
@@ -407,6 +502,7 @@ body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
   <header class="top">
     <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/></svg></span>
     <span class="names"><b>Cosmos</b><small>Cosmos Technology</small></span>
+    <button type="button" class="iconbtn ass-btn" data-act="ass-apri" aria-label="Assistente" title="Assistente" hidden><svg class="i" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11.1 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M12.5 7.6c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8z"/></svg></button>
     <button type="button" class="iconbtn" data-act="aggiorna" aria-label="Aggiorna" title="Aggiorna"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
     <button type="button" class="iconbtn" data-act="tab" data-v="impostazioni" aria-label="Impostazioni" title="Impostazioni"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   </header>
@@ -416,6 +512,7 @@ body.lock #toast{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 <div id="sheet" hidden></div>
 <div id="toast" aria-live="polite"></div>
 <!--QR-->
+<!--ASSISTENTE-->
 <script>
 "use strict";
 /* Attenzione: prima di servire la pagina Google toglie i commenti dagli script, con un lettore che non conosce i template
@@ -426,7 +523,7 @@ window.__parte = 1;   // per il guardiano: lo script è partito
 let ST = /*STATO*/null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte
 const ULTIMO = /*ULTIMO*/0;   // l'ultima versione del ponte pubblicata con questa console
 const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)
-const UI = {tab: 'app', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};
+const UI = {tab: 'app', sez: '', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};
 
 /* ---------- aiuti ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -483,7 +580,16 @@ const I = {
   avvisi: '<svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10H4zM16.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   impostazioni: '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
   app: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2.2"/><rect x="13" y="4" width="7" height="7" rx="2.2"/><rect x="4" y="13" width="7" height="7" rx="2.2"/><circle cx="16.5" cy="16.5" r="3.5"/></svg>',
-  apri: '<svg class="i" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg>'
+  apri: '<svg class="i" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M18 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4"/></svg>',
+  indietro: '<svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  ass: '<svg class="i" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-11.1 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M12.5 7.6c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8z"/></svg>',   // l'assistente: un fumetto con la scintilla
+  mic: '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  invia: '<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+  voce: '<svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10H4zM15.5 9.5a3.5 3.5 0 0 1 0 5M17.8 7a7 7 0 0 1 0 10"/></svg>',
+  ponte: '<svg class="i" viewBox="0 0 24 24"><path d="M2.5 15.5h19M4 15.5C6 10.5 8.8 8 12 8s6 2.5 8 7.5M8 10.6v4.9M12 8v7.5M16 10.6v4.9M5.5 15.5V19M18.5 15.5V19"/></svg>',
+  abb: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9 14.6l2 2 4-4"/></svg>',
+  telefono: '<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4" width="11" height="16" rx="2.2"/><rect x="16.5" y="9" width="4.5" height="11" rx="1.4"/><path d="M8 17h2"/></svg>',
+  tema: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>'
 };
 /* le app della linea Cosmos: il ponte conosce le chiavi (colonna «App» del foglio «Bar»), qui il marchio, dove si apre e
    come si chiamano i suoi clienti. Un'app nuova si aggiunge qui e in PRODOTTI del ponte. */
@@ -759,8 +865,10 @@ function render() {
   app.innerHTML = `${V()}<p class="foot">${c ? `${esc(c.nome || 'Questo dispositivo')} collegato al ponte di ${esc(ST.account)}` : `Entrato come ${esc(ST.account)}`} · ponte versione ${esc(ST.versione)}</p>`;
   const n = daSeguire().length, tabs = $('#tabs'), logo = $('.top .logo');
   tabs.hidden = false; document.body.classList.add('con-nav');
+  const ab = $('.top .ass-btn'); if (ab) ab.hidden = false;
   tabs.innerHTML = `<div class="nav-top">${logo ? logo.outerHTML : ''}<span class="names"><b>Cosmos</b><small>Cosmos Technology</small></span></div>` +
     SEZIONI.map(([k, t]) => `<button type="button" data-act="tab" data-v="${k}"${k === 'impostazioni' ? ' class="side-only"' : ''}${UI.tab === k ? ' aria-current="page"' : ''}>${I[k]}<span>${t}</span>${k === 'clienti' && n ? `<span class="n">${n}</span>` : ''}</button>`).join('') +
+    `<button type="button" class="nav-ass" data-act="ass-apri"${UI.sheet && UI.sheet.tipo === 'assistente' ? ' aria-current="true"' : ''}>${I.ass}<span>Assistente</span></button>` +
     `<div class="nav-piede"><button type="button" class="btn sm" data-act="aggiorna">${I.aggiorna}Aggiorna</button><small>${c ? `${esc(c.nome || 'Questo dispositivo')}, collegato al ponte di ${esc(ST.account)}` : `Entrato come ${esc(ST.account)}`}</small><small>Ponte versione ${esc(ST.versione)}</small></div>`;
   if (UI.sheet) renderSheet();
 }
@@ -970,60 +1078,106 @@ function cardPonte() {
     ${ag && ag.rotto ? `<div class="alert amb">${I.alert}<div><p style="margin:0">La versione ${esc(ag.v)} non è partita (${esc(ag.rotto)}): risponde la ${esc(v)}.</p></div></div>` : ''}
     ${da14 ? `<button type="button" class="btn${nuova ? ' pri' : ''} w" data-act="aggiorna-ponte">${nuova ? `Aggiorna alla versione ${ULTIMO}` : 'Controlla se c’è una versione nuova'}</button>` : ''}</section>`;
 }
+/* le impostazioni in sezioni: sul telefono l'elenco e poi una sezione alla volta, con «Impostazioni» per tornare;
+   con più posto (iPad, computer) l'elenco a sinistra e la sezione scelta accanto */
+const SEZ_IMP = [['ponte', 'Il ponte'], ['abbonamenti', 'Abbonamenti'], ['claude', 'Claude'], ['email', 'Email'], ['telefono', 'App sul telefono'], ['aspetto', 'Aspetto']];
+function riassuntoImp(k) {   // [la riga sotto il nome, «red» o «amb» per l'icona quando c'è da fare]
+  const c = ST.imp, v = +ST.versione || 0, ag = ST.aggiornamento;
+  if (k === 'ponte') {
+    if (ag && ag.rotto) return [`Versione ${v}: la ${ag.v} non è partita`, 'red'];
+    if (!c.indirizzo) return [`Versione ${v}: manca l’indirizzo del servizio`, 'red'];
+    return ULTIMO > v ? [`Versione ${v}: c’è la ${ULTIMO}`, 'amb'] : [`Versione ${v}, aggiornato`, ''];
+  }
+  if (k === 'abbonamenti') return [+c.limitaDopo > 0 || +c.sospendiDopo > 0 ? [+c.limitaDopo > 0 ? `Limitato dopo ${c.limitaDopo} giorni` : '', +c.sospendiDopo > 0 ? `sola lettura dopo ${c.sospendiDopo}` : '']
+    .filter(Boolean).join(', ').replace(/^s/, 'S') : 'Limiti e sola lettura solo a mano', ''];
+  if (k === 'claude') return ST.chiave.impostata ? [`${c.modello}, impegno ${(IMPEGNI[c.impegno] || '').toLowerCase()}`, ''] : ['Manca la chiave API', 'red'];
+  if (k === 'email') return [c.emailAttiva ? `Riepilogo ogni mattina alle ${String(c.emailOra).padStart(2, '0')}:00` : 'Riepilogo del mattino spento', ''];
+  if (k === 'telefono') { const n = (ST.dispositivi || []).length; return [n ? `${n} ${n === 1 ? 'dispositivo collegato' : 'dispositivi collegati'}` : 'Nessun dispositivo collegato', '']; }
+  if (k === 'aspetto') return [TEMI[temaScelto()] || '', ''];
+  return ['', ''];
+}
+const ICO_IMP = {ponte: 'ponte', abbonamenti: 'abb', claude: 'letture', email: 'mail', telefono: 'telefono', aspetto: 'tema'};
 function vistaImpostazioni() {
-  const c = ST.imp, p = ST.predefinite, v = UI.imp || (UI.imp = {impegno: c.impegno});
-  const imp = k => `<button type="button" data-act="impegno" data-v="${k}" aria-pressed="${v.impegno === k}">${IMPEGNI[k]}</button>`;
-  const ore = Array.from({length: 24}, (_, h) => `<option value="${h}"${c.emailOra === h ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
-  return `${hero('Impostazioni', 'Il servizio', '')}
-    <div class="griglia-imp" id="v-imp">${cardAspetto()}${cardApp()}${cardPonte()}
-    <section class="card" id="cfg-abb"><h3>Abbonamenti</h3>
+  const z = SEZ_IMP.some(([k]) => k === UI.sez) ? UI.sez : '', d = z || SEZ_IMP[0][0], tit = SEZ_IMP.find(([k]) => k === d)[1];
+  const righe = SEZ_IMP.map(([k, x]) => {
+    const [r, al] = riassuntoImp(k);
+    return `<button type="button" class="row${k === d ? ' sel' : ''}" data-act="sez" data-v="${k}"${k === d ? ' aria-current="true"' : ''}><span class="ico${al ? ' ' + al : ''}">${I[ICO_IMP[k]]}</span><span class="m"><b>${esc(x)}</b><span>${esc(r)}</span></span>${I.chev}</button>`;
+  }).join('');
+  return `<div class="imp${z ? ' aperta' : ''}" data-sez="${d}">${hero(esc(ST.account), 'Impostazioni', '')}
+    <div class="imp-corpo"><nav class="list setidx" aria-label="Sezioni delle impostazioni">${righe}</nav>
+      <div class="imp-sez" id="v-imp"><button type="button" class="indietro" data-act="sez" data-v="">${I.indietro}<span>Impostazioni</span></button>
+        <h2 class="sez-tit">${esc(tit)}</h2>${SEZ_VISTE_IMP[d]()}</div></div></div>`;
+}
+function sezPonte() {
+  const c = ST.imp;
+  return `${cardPonte()}
+    <section class="card" id="cfg-ind"><h3>Indirizzo del servizio</h3>
+      ${c.indirizzo ? `<p class="url">${esc(c.indirizzo)}</p><p class="hint" style="margin-bottom:12px">Lo stesso per i clienti di tutte le app, con il loro codice.</p>` : '<p class="muted">Non ancora impostato. È l’URL di questa pagina, che finisce con /exec: va ai clienti insieme al codice.</p>'}
+      <button type="button" class="btn${c.indirizzo ? '' : ' pri'} w" data-act="indirizzo">${c.indirizzo ? 'Cambia' : 'Incolla l’indirizzo'}</button></section>`;
+}
+function sezAbbonamenti() {
+  const c = ST.imp;
+  return `<section class="card" id="cfg-abb"><h3>Canoni non pagati</h3>
       <p class="hint" style="margin-top:0">Valgono per tutte le app. Quando un canone scade senza pagamento, il cliente vede un promemoria; poi il servizio si limita da solo (in Barista Flow niente lettura con Claude né fatture dalla posta, in Atlas l’avviso rosso) e infine l’app va in sola lettura. I dati restano sempre visibili ed esportabili.</p>
       <div class="g2"><label class="fld"><span>Promemoria, giorni prima</span><input type="text" inputmode="numeric" data-k="abb.preavviso" value="${esc(c.preavviso)}"></label>
         <label class="fld"><span>Limita dopo, giorni di ritardo</span><input type="text" inputmode="numeric" data-k="abb.limitaDopo" value="${esc(c.limitaDopo)}"></label></div>
       <label class="fld"><span>Sola lettura dopo, giorni di ritardo</span><input type="text" inputmode="numeric" data-k="abb.sospendiDopo" value="${esc(c.sospendiDopo)}"></label>
       <p class="hint" style="margin-top:-6px">0 vuol dire mai: decidi tu, a mano, dalla scheda del cliente.</p>
-      <label class="fld"><span>Il tuo contatto, che i clienti vedono nei promemoria</span><input type="text" data-k="abb.contatto" value="${esc(c.contatto)}" placeholder="Es. Luca · 333 1234567" autocomplete="off"></label>
+      <h3 class="sotto">Il tuo contatto</h3>
+      <label class="fld"><span>Lo vedono i clienti nei promemoria, nell’Aiuto e nelle email di attivazione</span><input type="text" data-k="abb.contatto" value="${esc(c.contatto)}" placeholder="Es. Luca · 333 1234567" autocomplete="off"></label>
       <p class="err" id="abb-err" role="alert"></p>
-      <button type="button" class="btn pri w" data-act="salva-abb">Salva</button></section>
-    <section class="card" id="cfg-email"><h3>Riepilogo per email</h3>
+      <button type="button" class="btn pri w" data-act="salva-abb">Salva</button></section>`;
+}
+function sezClaude() {
+  const c = ST.imp, p = ST.predefinite, v = UI.imp || (UI.imp = {impegno: c.impegno});
+  const imp = k => `<button type="button" data-act="impegno" data-v="${k}" aria-pressed="${v.impegno === k}">${IMPEGNI[k]}</button>`;
+  return `<section class="card" id="cfg-chiave"><h3>Chiave API</h3>
+      ${ST.chiave.impostata ? `<p class="muted">Impostata: finisce con <b style="font-family:var(--mono);color:var(--ink)">…${esc(ST.chiave.fine)}</b>. Resta nelle proprietà dello script.</p>
+        <div class="acts"><button type="button" class="btn" data-act="prova">Prova</button><button type="button" class="btn" data-act="chiave">Sostituisci</button></div>`
+      : `<p class="muted">Non ancora impostata: senza, i bar di Barista Flow non possono leggere e gli assistenti non rispondono.</p><button type="button" class="btn pri w" data-act="chiave">Imposta la chiave</button>`}</section>
+    <section class="card" id="cfg-ass"><h3>Assistente di Cosmos</h3>
+      <p class="spieg" style="margin-top:0">Con il fumetto in alto chiedi o fai tutto parlando: risponde Claude con questa chiave, e ogni modifica la confermi tu.${ST.console ? ` Questo mese: <b>${num(ST.console.n)}</b> ${ST.console.n === 1 ? 'richiesta' : 'richieste'}, <b>${dollari(ST.console.costo)}</b>, a parte dal costo dei clienti.` : ' Arriva con il ponte 20.'}</p></section>
+    <section class="card" id="cfg"><h3>Modello</h3>
+      <label class="fld"><span>Nome del modello</span><input type="text" data-k="cl.modello" value="${esc(c.modello)}" placeholder="${esc(p.modello)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="fld"><span>Impegno</span><div class="seg sm" role="group" aria-label="Impegno">${imp('low')}${imp('medium')}${imp('high')}</div></div>
+      <p class="hint">Medio è quello consigliato: Claude ragiona quanto serve su fatture, etichette e richieste agli assistenti. Basso è più veloce ma salta più facilmente un controllo; alto è più lento. Il prezzo per token è lo stesso: cambia quanti ne usa.</p>
+      <h3 class="sotto">Ai clienti, ogni mese</h3>
+      <label class="fld"><span>Foto per bar, se nella sua scheda non ne scrivi altre</span><input type="text" inputmode="numeric" data-k="cl.tetto" value="${esc(c.tetto)}" placeholder="${esc(p.tetto)}" autocomplete="off"></label>
+      <label class="fld"><span>Richieste all’assistente, per i clienti con l’assistente</span><input type="text" inputmode="numeric" data-k="cl.tettoAiuto" value="${esc(c.tettoAiuto ?? '')}" placeholder="${esc(p.tettoAiuto ?? 100)}" autocomplete="off"></label>
+      <p class="hint" style="margin-top:-6px">L’assistente gestisce l’app del cliente parlando, in Barista Flow e in Atlas: legge i dati, prepara registrazioni e modifiche che il cliente conferma con un tocco o con un «sì». 0 lo spegne per tutti.</p>
+      <label class="fld"><span>Domande alla chat Aiuto, per i clienti senza assistente</span><input type="text" inputmode="numeric" data-k="cl.tettoSoloAiuto" value="${esc(c.tettoSoloAiuto ?? '')}" placeholder="${esc(p.tettoSoloAiuto ?? 30)}" autocomplete="off"></label>
+      <p class="hint" style="margin-top:-6px">La chat Aiuto risponde solo su come si usa l’app, senza vedere i dati del cliente. Ogni domanda finisce nel foglio «Letture» con il suo costo; 0 la spegne.</p>
+      <h3 class="sotto">Costo stimato</h3>
+      <div class="g2"><label class="fld"><span>Entrata ($ per milione di token)</span><input type="text" inputmode="decimal" data-k="cl.prezzoEntrata" value="${esc(prezzo(c.prezzoEntrata))}" autocomplete="off"></label>
+        <label class="fld"><span>Uscita ($ per milione di token)</span><input type="text" inputmode="decimal" data-k="cl.prezzoUscita" value="${esc(prezzo(c.prezzoUscita))}" autocomplete="off"></label></div>
+      <p class="hint">Di partenza quelli di ${esc(p.modello)}: ${esc(prezzo(p.prezzoEntrata))} $ in entrata e ${esc(prezzo(p.prezzoUscita))} $ in uscita. Se cambi modello, aggiornali.</p>
+      <label class="fld"><span>Margine di sicurezza sul costo (%)</span><input type="text" inputmode="decimal" data-k="cl.sicurezza" value="${esc(String(c.sicurezza ?? p.sicurezza ?? 10).replace('.', ','))}" placeholder="${esc(p.sicurezza ?? 10)}" autocomplete="off"></label>
+      <p class="hint" style="margin-top:-6px">Ogni costo stimato (foto, assistenti, fatture) si aumenta di questa percentuale, perché il conto di Claude esce di solito un po’ più alto della stima. Vale dalle prossime richieste; se il conto non torna ancora, alzala.</p>
+      <label class="fld"><span>Cambio: euro per un dollaro</span><input type="text" inputmode="decimal" data-k="cl.cambio" value="${esc(prezzo(c.cambio))}" autocomplete="off"></label>
+      <p class="hint" style="margin-top:-6px">Per i margini, perché Claude costa in dollari.</p>
+      <p class="err" id="cfg-err" role="alert"></p>
+      <button type="button" class="btn pri w" data-act="salva-imp">Salva</button></section>`;
+}
+function sezEmail() {
+  const c = ST.imp;
+  const ore = Array.from({length: 24}, (_, h) => `<option value="${h}"${c.emailOra === h ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
+  return `<section class="card" id="cfg-email"><h3>Riepilogo del mattino</h3>
       <label class="chk"><input type="checkbox" data-k="em.emailAttiva"${c.emailAttiva ? ' checked' : ''}><span>Ogni mattina mandami ritardi, scadenze e problemi con Claude</span></label>
       <div class="g2"><label class="fld"><span>Ora</span><select data-k="em.emailOra">${ore}</select></label>
         <label class="fld"><span>A chi</span><input type="email" data-k="em.email" value="${esc(c.email)}" placeholder="${esc(ST.account)}" autocomplete="off" autocapitalize="off"></label></div>
       <label class="chk"><input type="checkbox" data-k="em.emailSempre"${c.emailSempre ? ' checked' : ''}><span>Anche quando è tutto in regola</span></label>
       <p class="err" id="em-err" role="alert"></p>
       <div class="acts"><button type="button" class="btn pri" data-act="salva-email">Salva</button><button type="button" class="btn" data-act="prova-email">Mandami una prova</button></div></section>
-    <section class="card"><h3>Chiave API di Claude</h3>
-      ${ST.chiave.impostata ? `<p class="muted">Impostata: finisce con <b style="font-family:var(--mono);color:var(--ink)">…${esc(ST.chiave.fine)}</b>. Resta nelle proprietà dello script.</p>
-        <div class="acts"><button type="button" class="btn" data-act="prova">Prova</button><button type="button" class="btn" data-act="chiave">Sostituisci</button></div>`
-      : `<p class="muted">Non ancora impostata: senza, i bar di Barista Flow non possono leggere.</p><button type="button" class="btn pri w" data-act="chiave">Imposta la chiave</button>`}</section>
-    <section class="card"><h3>Indirizzo del servizio</h3>
-      ${c.indirizzo ? `<p class="url">${esc(c.indirizzo)}</p><p class="hint" style="margin-bottom:12px">Lo stesso per i clienti di tutte le app, con il loro codice.</p>` : '<p class="muted">Non ancora impostato. È l’URL di questa pagina, che finisce con /exec: va ai clienti insieme al codice.</p>'}
-      <button type="button" class="btn${c.indirizzo ? '' : ' pri'} w" data-act="indirizzo">${c.indirizzo ? 'Cambia' : 'Incolla l’indirizzo'}</button></section>
-    <section class="card" id="cfg"><h3>Claude</h3>
-      <label class="fld"><span>Modello</span><input type="text" data-k="cl.modello" value="${esc(c.modello)}" placeholder="${esc(p.modello)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <div class="fld"><span>Impegno</span><div class="seg sm" role="group" aria-label="Impegno">${imp('low')}${imp('medium')}${imp('high')}</div></div>
-      <p class="hint">Medio è quello consigliato: Claude ragiona quanto serve su fatture, etichette e richieste all’assistente. Basso è più veloce ma salta più facilmente un controllo; alto è più lento. Il prezzo per token è lo stesso: cambia quanti ne usa.</p>
-      <label class="fld"><span>Foto al mese per bar, se nella sua scheda non ne scrivi altre</span><input type="text" inputmode="numeric" data-k="cl.tetto" value="${esc(c.tetto)}" placeholder="${esc(p.tetto)}" autocomplete="off"></label>
-      <label class="fld"><span>Richieste all’assistente al mese, per i clienti con l’assistente</span><input type="text" inputmode="numeric" data-k="cl.tettoAiuto" value="${esc(c.tettoAiuto ?? '')}" placeholder="${esc(p.tettoAiuto ?? 100)}" autocomplete="off"></label>
-      <p class="hint" style="margin-top:-6px">L’assistente gestisce l’app del cliente parlando, in Barista Flow e in Atlas: legge i dati, prepara registrazioni e modifiche che il cliente conferma con un tocco o con un «sì». 0 lo spegne per tutti.</p>
-      <label class="fld"><span>Domande alla chat Aiuto al mese, per i clienti senza assistente</span><input type="text" inputmode="numeric" data-k="cl.tettoSoloAiuto" value="${esc(c.tettoSoloAiuto ?? '')}" placeholder="${esc(p.tettoSoloAiuto ?? 30)}" autocomplete="off"></label>
-      <p class="hint" style="margin-top:-6px">La chat Aiuto risponde solo su come si usa l’app, senza vedere i dati del cliente. Ogni domanda finisce nel foglio «Letture» con il suo costo; 0 la spegne.</p>
-      <h3 style="margin-top:20px">Prezzi per il costo stimato</h3>
-      <div class="g2"><label class="fld"><span>Entrata ($ per milione di token)</span><input type="text" inputmode="decimal" data-k="cl.prezzoEntrata" value="${esc(prezzo(c.prezzoEntrata))}" autocomplete="off"></label>
-        <label class="fld"><span>Uscita ($ per milione di token)</span><input type="text" inputmode="decimal" data-k="cl.prezzoUscita" value="${esc(prezzo(c.prezzoUscita))}" autocomplete="off"></label></div>
-      <p class="hint">Di partenza quelli di ${esc(p.modello)}: ${esc(prezzo(p.prezzoEntrata))} $ in entrata e ${esc(prezzo(p.prezzoUscita))} $ in uscita. Se cambi modello, aggiornali.</p>
-      <label class="fld"><span>Margine di sicurezza sul costo (%)</span><input type="text" inputmode="decimal" data-k="cl.sicurezza" value="${esc(String(c.sicurezza ?? p.sicurezza ?? 10).replace('.', ','))}" placeholder="${esc(p.sicurezza ?? 10)}" autocomplete="off"></label>
-      <p class="hint" style="margin-top:-6px">Ogni costo stimato (foto, assistente, fatture) si aumenta di questa percentuale, perché il conto di Claude esce di solito un po’ più alto della stima. Vale dalle prossime richieste; se il conto non torna ancora, alzala.</p>
-      <label class="fld"><span>Cambio: euro per un dollaro</span><input type="text" inputmode="decimal" data-k="cl.cambio" value="${esc(prezzo(c.cambio))}" autocomplete="off"></label>
-      <p class="hint" style="margin-top:-6px">Per i margini, perché Claude costa in dollari.</p>
-      <p class="err" id="cfg-err" role="alert"></p>
-      <button type="button" class="btn pri w" data-act="salva-imp">Salva</button></section></div>`;
+    <section class="card" id="cfg-email-clienti"><h3>Email ai clienti</h3>
+      <p class="spieg" style="margin-top:0">Dalla scheda del cliente, «Manda per email» gli manda codice e indirizzo per attivare la sua app. Partono da <b>${esc(ST.account)}</b>, l’account del ponte, a nome di Cosmos Technology: le risposte arrivano lì.</p>
+      <p class="spieg">Da un account Gmail gli script di Google mandano email a 100 destinatari al giorno, riepilogo compreso.</p></section>`;
 }
+const SEZ_VISTE_IMP = {ponte: sezPonte, abbonamenti: sezAbbonamenti, claude: sezClaude, email: sezEmail, telefono: cardApp, aspetto: cardAspetto};
 
 // l'aspetto della console: grafite di serie, su questo dispositivo
 function cardAspetto() {
   const t = temaScelto();
-  return `<section class="card" id="cfg-tema"><h3>Aspetto</h3><div class="seg" role="group" aria-label="Aspetto">${Object.entries(TEMI).map(([k, x]) => `<button type="button" data-act="tema" data-v="${k}" aria-pressed="${t === k}">${x}</button>`).join('')}</div>
+  return `<section class="card" id="cfg-tema"><h3>Tema</h3><div class="seg" role="group" aria-label="Aspetto">${Object.entries(TEMI).map(([k, x]) => `<button type="button" data-act="tema" data-v="${k}" aria-pressed="${t === k}">${x}</button>`).join('')}</div>
     <p class="hint" style="margin:10px 0 0">${t === 'dark' ? 'Grafite: scuro, come Atlas.' : t === 'light' ? 'Sempre chiaro.' : 'Chiaro o scuro come il telefono o il computer.'} Vale su questo dispositivo.</p></section>`;
 }
 // i dispositivi con l'app della console: ognuno si collega con un codice e si scollega da qui
@@ -1032,7 +1186,7 @@ function cardApp() {
   const u = indirizzoApp(), link = u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(nomeIndirizzo(u))}</a>` : 'l’indirizzo dell’app';
   const righe = ds.map(d => `<div class="row ro disp"><span class="m"><b>${esc(d.nome)}${d.id === qui ? ' (questo)' : ''}</b><span>Collegato ${esc(quando(d.creato))}${d.visto && d.visto - d.creato > 60000 ? ` · ultimo uso ${esc(quando(d.visto))}` : ''}</span></span>
       <span class="s"><button type="button" class="btn sm" data-act="scollega-disp" data-id="${esc(d.id)}">Scollega</button></span></div>`).join('');
-  return `<section class="card" id="cfg-app"><h3>App sul telefono</h3>
+  return `<section class="card" id="cfg-app"><h3>Dispositivi collegati</h3>
       <p class="hint" style="margin-top:0">La console anche come app, sul telefono e sull’iPad: apri ${link} e aggiungila alla schermata Home. Ogni dispositivo si collega una volta: premi qui «Collega un dispositivo» e dall’app inquadra il QR.</p>
       ${righe ? `<div class="list" style="margin:4px 0 14px">${righe}</div>` : ''}
       <button type="button" class="btn pri w" data-act="abbina-nuovo">Collega un dispositivo</button></section>`;
@@ -1063,7 +1217,7 @@ function renderSheet() {
   if (!f) { chiudi(); return; }
   const prima = box.querySelector('.sh-body'), top = prima ? prima.scrollTop : 0;
   box.classList.toggle('fermo', !!prima);   // già aperto: niente animazione, cambia solo il contenuto
-  const dock = UI.sheet.tipo === 'cliente';
+  const dock = UI.sheet.tipo === 'cliente' || UI.sheet.tipo === 'assistente';
   if (box.classList.contains('dock') !== dock) box.classList.remove('fermo');   // da finestra a pannello: si rifà l'entrata
   box.classList.toggle('dock', dock); document.body.classList.toggle('dock', dock);
   box.hidden = false; document.body.classList.add('lock');
@@ -1081,6 +1235,7 @@ function renderSheet() {
 }
 const seg = (k, voci, val) => `<div class="seg" data-seg="${k}" role="group">${Object.entries(voci).map(([v, t]) => `<button type="button" data-act="seg" data-v="${esc(v)}" aria-pressed="${v === val}">${esc(t)}</button>`).join('')}</div><input type="hidden" data-k="${k}" value="${esc(val)}">`;
 const FOGLI = {
+  assistente: () => foglioAssistente(),
   abbina: s => {
     const ind = APP ? (coll() || {}).url || '' : ST.imp.indirizzo;
     if (s.fatto) return {titolo: 'Collega un dispositivo', corpo: `<div class="ok-banner">${I.check}<span>Collegato: <b>${esc(s.fatto)}</b>. Da adesso usa la console.</span></div>`,
@@ -1173,7 +1328,7 @@ const FOGLI = {
     const nInt = ST.interventi.filter(x => x.codice === b.codice && x.stato === 'da fatturare').length;
     const corpo = {abbonamento: subAbbonamento, interventi: subInterventi, cliente: subCliente, claude: subClaude}[UI.sub] || subAbbonamento;
     return {titolo: b.nome || 'Cliente', tabs: `<p class="sh-app">${A.marchio}<span>${esc(A.nome)} · <b>${esc(b.codice)}</b></span></p><div class="seg">${t('abbonamento', 'Abbonamento')}${t('interventi', 'Interventi' + (nInt ? ` · ${nInt}` : ''))}${t('cliente', 'Cliente')}${conAss(A.k) ? t('claude', 'Claude') : ''}</div>`,
-      corpo: (s.appena ? `<p class="ok-banner">${I.check}Cliente aggiunto: manda codice e indirizzo.</p>` : '') + corpo(b)};
+      corpo: (UI.daAss ? `<button type="button" class="lnk ass-torna" data-act="ass-apri">${I.indietro}<span>Assistente</span></button>` : '') + (s.appena ? `<p class="ok-banner">${I.check}Cliente aggiunto: manda codice e indirizzo.</p>` : '') + corpo(b)};
   }
 };
 function subAbbonamento(b) {
@@ -1380,7 +1535,8 @@ const AZ = {
     if (qui) { dimentica(); schermataCodice('Questo dispositivo è scollegato dal ponte. Per usarlo di nuovo, chiedi un codice nella console.'); }
     else toast('Dispositivo scollegato: alla prossima apertura chiederà un codice nuovo.');
   },
-  tab: el => { UI.tab = el.dataset.v; render(); window.scrollTo({top: 0}); },
+  tab: el => { UI.tab = el.dataset.v; if (UI.tab === 'impostazioni') UI.sez = ''; render(); window.scrollTo({top: 0}); },
+  sez: el => { UI.sez = el.dataset.v; render(); window.scrollTo({top: 0}); },
   filtro: el => { UI.filtro = el.dataset.v; render(); },
   'filtro-app': el => { UI.app = el.dataset.v; render(); },
   'vai-seguire': () => { UI.tab = 'clienti'; UI.filtro = 'seguire'; UI.app = ''; render(); window.scrollTo({top: 0}); },
@@ -1389,13 +1545,13 @@ const AZ = {
   tema: el => { const t = TEMI[el.dataset.v] ? el.dataset.v : 'dark'; try { localStorage.setItem('cosmos-tema', t); } catch (e) { /* solo per questa volta */ } applicaTema(t); render(); },
   fLett: el => { UI.fLett = el.dataset.v; render(); },
   claudeVista: el => { UI.claude = ['assistente', 'fatture'].includes(el.dataset.v) ? el.dataset.v : 'letture'; render(); },
-  'vai-cfg': () => { UI.tab = 'impostazioni'; render(); requestAnimationFrame(() => { const f = document.querySelector("[data-k='cl.tettoAiuto']"); if (f) { f.scrollIntoView({block: 'center'}); f.focus({preventScroll: true}); } }); },
+  'vai-cfg': () => { UI.tab = 'impostazioni'; UI.sez = 'claude'; render(); requestAnimationFrame(() => { const f = document.querySelector("[data-k='cl.tettoAiuto']"); if (f) { f.scrollIntoView({block: 'center'}); f.focus({preventScroll: true}); } }); },
   aggiorna: async el => { el.classList.add('busy'); await fai(null, 'stato'); el.classList.remove('busy'); if (UI.sheet && UI.sheet.tipo === 'cliente' && UI.sub === 'claude') caricaLetture(UI.sheet.codice); },
   chiave: () => apri({tipo: 'chiave'}),
   indirizzo: () => apri({tipo: 'indirizzo'}),
   nuovo: el => apri({tipo: 'nuovo', prodotto: (el && el.dataset.v) || ''}),
   avviso: el => apri({tipo: 'avviso', id: el.dataset.id || '', a: el.dataset.a || ''}),
-  apri: el => { UI.lett = null; UI.sub = el.dataset.sub || 'abbonamento'; apri({tipo: 'cliente', codice: el.dataset.c}); if (UI.sub === 'claude') caricaLetture(el.dataset.c); },
+  apri: el => { UI.daAss = false; UI.lett = null; UI.sub = el.dataset.sub || 'abbonamento'; apri({tipo: 'cliente', codice: el.dataset.c}); if (UI.sub === 'claude') caricaLetture(el.dataset.c); },
   sub: el => { UI.sub = el.dataset.v; UI.form = null; UI.conferma = null; renderSheet(); $('#sheet .sh-body').scrollTop = 0; if (UI.sub === 'claude') caricaLetture(UI.sheet.codice); },
   chiudi: () => chiudi(),
   annulla: () => { UI.conferma = null; renderSheet(); },
@@ -1527,6 +1683,7 @@ const AZ = {
   },
   'prova-email': async el => { const r = await fai(el, 'riepilogo', {}, $('#em-err')); if (r && r.ok) toast(`Mandato a ${r.a}: «${r.oggetto}».`); }
 };
+Object.assign(AZ, ACT_ASS);   // l'assistente (apps-script/assistente.js): aprire, chiedere, parlare, confermare
 function esitoProva(p, salvata) {
   const pre = salvata ? 'Chiave salvata. ' : '';
   if (!p || p.ok) return toast(pre + 'Funziona: ' + ((p && p.modello) || ST.imp.modello) + ' risponde.');

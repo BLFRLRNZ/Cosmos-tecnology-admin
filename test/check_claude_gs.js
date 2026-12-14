@@ -167,7 +167,8 @@ check(get({codice: 'BF-7KQ3-M9XT'}).bar === 'Bar Centrale', 'proprietario: con i
 const stIn = statoPagina(pag.html);
 check(!pag.html.includes('/*STATO*/null') && stIn.bar.length === 3 && stIn.chiave.impostata && stIn.chiave.fine === 'ghij' && !pag.html.includes('sk-ant-prova'), 'la pagina porta già lo stato, con solo le ultime cifre della chiave');
 const htmlFile = fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'pannello.html'), 'utf8').replace('<!--APP-->\n', '')   // la testa dell'app resta fuori dallo script
-  .replace('<!--QR-->\n', () => '<script>\n' + fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'qr.js'), 'utf8') + '</script>\n').replace(/\n$/, '')   // e il QR entra
+  .replace('<!--QR-->\n', () => '<script>\n' + fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'qr.js'), 'utf8') + '</script>\n')   // e il QR entra
+  .replace('<!--ASSISTENTE-->\n', () => '<script>\n' + fs.readFileSync(path.join(__dirname, '..', 'apps-script', 'assistente.js'), 'utf8') + '</script>\n').replace(/\n$/, '')   // e l'assistente
   .replace('/*ULTIMO*/0', String(+src.match(/^var VERSIONE = (\d+);/m)[1]));   // e l'ultima versione del ponte
 check(s.PANNELLO === htmlFile, 'la pagina nello script è quella di apps-script/pannello.html (build.py rilanciato)');
 let thr = ''; try { s.pannello('cancella-tutto'); } catch (x) { thr = x.message; }
