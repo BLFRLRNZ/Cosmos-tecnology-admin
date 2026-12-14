@@ -94,7 +94,9 @@ function crea(src, o = {}) {
         everyDays: d => ({atHour: h => ({inTimezone: tz => ({create: () => triggers.push({fn, d, h, tz})})})})
       })})
     },
-    MailApp: {sendEmail: m => { s.inviate.push(m); }},
+    // l'email: si segna quello che parte; con s.mailErrore Google la rifiuta, s.quotaMail sono quelle che restano oggi
+    MailApp: {sendEmail: m => { if (s.mailErrore) throw new Error(s.mailErrore); s.inviate.push(m); }, getRemainingDailyQuota: () => s.quotaMail},
+    quotaMail: 100, mailErrore: '',
     DriveApp: drive.app, drive,
     inviate: [],
     UrlFetchApp: {fetch: (url, opt) => { fetches.push({url, o: opt}); return {getResponseCode: () => codes[url] || 201}; }},

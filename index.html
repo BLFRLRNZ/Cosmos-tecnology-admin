@@ -28,7 +28,7 @@ setTimeout(function () {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos</title>
 <meta name="description" content="Cosmos, la console delle app di Cosmos Technology: i clienti di Barista Flow e di Atlas, abbonamenti, incassi, Claude e avvisi.">
-<meta name="barista-admin-versione" content="ffc2081c8a70">
+<meta name="barista-admin-versione" content="df79d9f2ce1c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone/icon-180.png">
@@ -287,6 +287,12 @@ button.row:hover:not([disabled]){background:color-mix(in srgb,var(--ink) 4%,tran
 .nums b{color:var(--ink);font-weight:600}
 .conf{margin:12px 0 0;padding:14px;border-radius:16px;background:var(--surf3)}
 .conf p{font-size:14.5px;line-height:1.45}
+.sheet .conf input[type=email]{background-color:var(--surf2)}
+.ver{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:17px}
+#cfg-ponte .spieg{margin:8px 0 0}
+#cfg-ponte .btn.w{margin-top:14px}
+.mandata{display:flex;align-items:flex-start;gap:8px;margin:12px 0 0}
+.mandata svg.i{width:17px;height:17px;margin-top:1px;color:var(--good)}
 .modulo{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--surf2);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}
 .contatti{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .dalbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-6px 0 12px;padding:8px 10px;border-radius:12px;background:var(--ambbg);color:var(--ink);font-size:14px;line-height:1.4}
@@ -950,7 +956,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = QR;
    le virgolette di un attributo, e nelle regex le due barre si scrivono \/{2}. La prova è test/check_pagina_google.js. */
 window.__parte = 1;   // per il guardiano: lo script è partito
 let ST = null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte
-const ULTIMO = 18;   // l'ultima versione del ponte pubblicata con questa console
+const ULTIMO = 19;   // l'ultima versione del ponte pubblicata con questa console
 const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)
 const UI = {tab: 'app', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};
 
@@ -1101,9 +1107,13 @@ const TOCCO = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); 
 const FOTOCAMERA = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 // il link del collegamento, nel QR: l'app con codice e ponte dopo il #, così non passano dal sito dell'app.
 // Il ponte di Google si scrive corto (solo l'ID del deployment): il QR resta piccolo e si legge meglio.
+// dove si apre l'app della console: nell'app il suo stesso indirizzo (il ponte può ricordarne uno di prima: il repository ha
+// cambiato nome, da Barista-administration- a Cosmos-tecnology-admin), sulla pagina di Google quello che dice il ponte
+const indirizzoApp = () => APP ? location.origin + location.pathname : String((ST && ST.app) || '').split('#')[0];
+const nomeIndirizzo = u => String(u).replace(/^https?:\/{2}/, '').replace(/index\.html$/, '').replace(/\/$/, '');
 function linkAbbina(codice, ponte) {
   const m = /^https:\/{2}script\.google\.com\/(?:a\/macros\/([a-z0-9.-]+)|macros)\/s\/([\w-]{20,})\/exec$/i.exec(ponte);
-  const base = APP ? location.origin + location.pathname : String(ST.app || '').split('#')[0];
+  const base = indirizzoApp();
   return base + '#abbina=' + codice + (m ? '.' + m[2] + (m[1] ? '.' + m[1] : '') : '&ponte=' + encodeURIComponent(ponte));
 }
 // dal testo di un QR (o dall'indirizzo con cui si apre l'app): {codice, url} del ponte, o null se non è un collegamento
@@ -1479,12 +1489,16 @@ function vistaAvvisi() {
 /* impostazioni */
 // il ponte: la versione che risponde e, dalla 14, l'aggiornamento da qui (lo scarica lui da GitHub, senza copiarlo su Google)
 function cardPonte() {
-  const v = +ST.versione || 0, nuova = ULTIMO > v, ag = ST.aggiornamento, da14 = 'installata' in ST;
-  const su = ST.installata && ST.installata !== v ? ` (su Google c’è la ${ST.installata}: questa l’ha scaricata la console)` : '';
+  const v = +ST.versione || 0, nuova = ULTIMO > v, ag = ST.aggiornamento, da14 = 'installata' in ST, inst = +ST.installata || 0;
+  // due versioni, che si confondono: quella incollata a mano nello script su Google (ha i permessi e fa partire il ponte)
+  // e quella che il ponte ha scaricato da GitHub con il tasto qui sotto, che è quella che risponde
+  const q = ag && ag.v === v && ag.t ? quando(ag.t) : '', il = q ? (/^\d/.test(q) ? ' il ' : ' ') + q : '';
+  const sotto = da14 && inst && inst !== v ? `Nello script su Google è rimasta la ${inst}, quella che hai incollato a mano, ed è normale: il ponte parte da lì e usa la ${v}, scaricata da GitHub${il}.` : '';
   return `<section class="card" id="cfg-ponte"><h3>Il ponte</h3>
-    <p class="muted" style="margin-top:0">Versione ${esc(v)}${esc(su)}.</p>
-    ${!da14 ? `<div class="alert amb">${I.alert}<div><p style="margin:0">${nuova ? `C’è la versione ${ULTIMO}. ` : ''}Copialo a mano su Google un’ultima volta: dalla versione 14 il ponte si aggiorna da qui.</p></div></div>`
-      : nuova ? `<div class="alert amb">${I.alert}<div><p style="margin:0">C’è la versione ${ULTIMO}: aggiornalo da qui, senza copiarlo su Google.</p></div></div>` : ''}
+    <p class="ver"><b>Versione ${esc(v)}</b>${da14 ? `<span class="chip ${nuova ? 'amb' : 'okk'}">${nuova ? `C’è la ${esc(ULTIMO)}` : 'Aggiornato'}</span>` : ''}</p>
+    ${sotto ? `<p class="spieg">${esc(sotto)}</p>` : ''}
+    ${da14 ? '<p class="spieg">Non serve ricopiare niente su Google: le versioni nuove arrivano con il tasto qui sotto. Se un giorno servirà, te lo dice la console.</p>' : ''}
+    ${!da14 ? `<div class="alert amb">${I.alert}<div><p style="margin:0">${nuova ? `C’è la versione ${ULTIMO}. ` : ''}Copialo a mano su Google un’ultima volta: dalla versione 14 il ponte si aggiorna da qui.</p></div></div>` : ''}
     ${ag && ag.rotto ? `<div class="alert amb">${I.alert}<div><p style="margin:0">La versione ${esc(ag.v)} non è partita (${esc(ag.rotto)}): risponde la ${esc(v)}.</p></div></div>` : ''}
     ${da14 ? `<button type="button" class="btn${nuova ? ' pri' : ''} w" data-act="aggiorna-ponte">${nuova ? `Aggiorna alla versione ${ULTIMO}` : 'Controlla se c’è una versione nuova'}</button>` : ''}</section>`;
 }
@@ -1547,7 +1561,7 @@ function cardAspetto() {
 // i dispositivi con l'app della console: ognuno si collega con un codice e si scollega da qui
 function cardApp() {
   const ds = ST.dispositivi || [], c = APP ? coll() : null, qui = c ? c.disp : '';
-  const link = ST.app ? `<a href="${esc(ST.app)}" target="_blank" rel="noopener">${esc(ST.app.replace(/^https?:\/{2}/, '').replace(/\/$/, ''))}</a>` : 'l’indirizzo dell’app';
+  const u = indirizzoApp(), link = u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(nomeIndirizzo(u))}</a>` : 'l’indirizzo dell’app';
   const righe = ds.map(d => `<div class="row ro disp"><span class="m"><b>${esc(d.nome)}${d.id === qui ? ' (questo)' : ''}</b><span>Collegato ${esc(quando(d.creato))}${d.visto && d.visto - d.creato > 60000 ? ` · ultimo uso ${esc(quando(d.visto))}` : ''}</span></span>
       <span class="s"><button type="button" class="btn sm" data-act="scollega-disp" data-id="${esc(d.id)}">Scollega</button></span></div>`).join('');
   return `<section class="card" id="cfg-app"><h3>App sul telefono</h3>
@@ -1603,7 +1617,7 @@ const FOGLI = {
     const ind = APP ? (coll() || {}).url || '' : ST.imp.indirizzo;
     if (s.fatto) return {titolo: 'Collega un dispositivo', corpo: `<div class="ok-banner">${I.check}<span>Collegato: <b>${esc(s.fatto)}</b>. Da adesso usa la console.</span></div>`,
       piede: '<button type="button" class="btn pri" data-act="abbina-fatto">Fatto</button>'};
-    const link = ind ? linkAbbina(s.codice, ind) : '', sito = ST.app ? String(ST.app).replace(/^https?:\/{2}/, '').replace(/\/$/, '') : '';
+    const link = ind ? linkAbbina(s.codice, ind) : '', dove = indirizzoApp(), sito = dove ? nomeIndirizzo(dove) : '';
     return {titolo: 'Collega un dispositivo',
       corpo: `${link ? `<div class="qr-box"><div class="qr" id="ab-qr">${QR.svg(link, {titolo: 'QR per collegare un dispositivo'})}</div>
           <p class="qr-testo">Nell’app sul telefono o sull’iPad premi <b>Inquadra il QR</b> e inquadra questo.</p></div>
@@ -1612,7 +1626,7 @@ const FOGLI = {
         <p class="hint" style="text-align:center">Vale ${esc(s.minuti)} minuti, una volta sola: scade alle ${esc(ora2(s.scade))}.</p>
         ${ind ? `<div class="kv"><span>Indirizzo del ponte, se scrivi il codice a mano la prima volta</span><div class="val"><span class="url">${esc(ind)}</span><button type="button" class="btn icon" data-act="copia" data-v="${esc(ind)}" aria-label="Copia l’indirizzo">${I.copy}</button></div></div>`
           : '<p class="hint">Per il QR serve l’indirizzo del ponte: è quello di questa pagina, che finisce con /exec. Salvalo in «Indirizzo del servizio» e qui comparirà il QR.</p>'}
-        ${sito ? `<p class="hint">L’app non c’è ancora? Si apre da <a href="${esc(ST.app)}" target="_blank" rel="noopener">${esc(sito)}</a>: su iPhone e iPad in Safari, poi Condividi → «Aggiungi alla schermata Home».</p>` : ''}`,
+        ${sito ? `<p class="hint">L’app non c’è ancora? Si apre da <a href="${esc(dove)}" target="_blank" rel="noopener">${esc(sito)}</a>: su iPhone e iPad in Safari, poi Condividi → «Aggiungi alla schermata Home».</p>` : ''}`,
       piede: '<button type="button" class="btn pri" data-act="abbina-fatto">Fatto</button>'};
   },
   chiave: () => ({titolo: 'Chiave API di Claude',
@@ -1633,6 +1647,7 @@ const FOGLI = {
     corpo: `${ks.length > 1 ? `<div class="fld"><span>App</span><div class="seg" data-seg="prodotto" role="group">${ks.map(k => `<button type="button" data-act="seg-app" data-v="${esc(k)}" aria-pressed="${k === pk}">${esc(appDi(k).nome)}</button>`).join('')}</div><input type="hidden" data-k="prodotto" value="${esc(pk)}"></div>
       ${A.cosa ? `<p class="hint" style="margin-top:-6px">${esc(A.cosa)}.</p>` : ''}` : ''}
       <label class="fld"><span>${esc(A.nomeCampo)}</span><input type="text" data-k="nome" maxlength="80" autocomplete="off" placeholder="${esc(A.esempio)}"></label>
+      <label class="fld"><span>Email (facoltativa)</span><input type="email" data-k="email" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Per mandare codice e indirizzo"></label>
       <div class="fld"><span>Abbonamento</span>${seg('piano', {'': 'Nessuno', mensile: 'Mensile', trimestrale: 'Trimestr.', annuale: 'Annuale'}, UI.bozza.piano != null ? UI.bozza.piano : 'mensile')}</div>
       ${conAss(pk) ? `<div class="fld"><span>Assistente</span>${seg('assistente', {no: 'Solo gestionale', si: 'Con assistente'}, UI.bozza.assistente || 'no')}</div>
       <p class="hint" style="margin-top:-6px">${bf ? 'Con l’assistente Claude gestisce l’app parlando: cerca nei dati, registra e modifica con la conferma del bar. Senza, Claude legge etichette e fatture e risponde nella chat Aiuto su come si usa l’app.'
@@ -1752,7 +1767,8 @@ function subCliente(b) {
   return `<section class="card conn">
       <div class="kv"><span>${esc(A.codice)}</span><div class="val"><b class="code">${esc(b.codice)}</b><button type="button" class="btn icon" data-act="copia" data-v="${esc(b.codice)}" aria-label="Copia il codice">${I.copy}</button></div></div>
       ${ind ? `<div class="kv"><span>Indirizzo del servizio</span><div class="val"><span class="url">${esc(ind)}</span><button type="button" class="btn icon" data-act="copia" data-v="${esc(ind)}" aria-label="Copia l’indirizzo">${I.copy}</button></div></div>
-        <div class="acts"><a class="btn pri" href="${esc(wa)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a><button type="button" class="btn" data-act="copia-msg">${I.copy}Copia il messaggio</button></div>`
+        <div class="acts"><a class="btn pri" href="${esc(wa)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a><button type="button" class="btn" data-act="chiedi" data-v="email">${I.mail}Manda per email</button><button type="button" class="btn" data-act="copia-msg">${I.copy}Copia il messaggio</button></div>
+        ${b.mail ? `<p class="hint mandata">${I.mail}<span>Email mandata a ${esc(b.mail.a)}, ${esc(quando(b.mail.t))}.</span></p>` : ''}${cf === 'email' ? confEmail(b) : ''}`
       : `<p class="muted">Per mandarli ${esc(A.al)} serve anche l’indirizzo del servizio.</p><button type="button" class="btn pri w" data-act="indirizzo">Incolla l’indirizzo</button>`}
       <p class="hint" style="margin:12px 0 0">In ${esc(A.nome)}: ${esc(A.dove)}. ${esc(v)}.</p></section>
     <section class="card" id="ana"><h3>Anagrafica</h3>
@@ -1771,6 +1787,23 @@ function subCliente(b) {
     <section class="card"><h3>Codice e cliente</h3>
       <div class="acts"><button type="button" class="btn" data-act="chiedi" data-v="codice">Nuovo codice</button><button type="button" class="btn dan" data-act="chiedi" data-v="elimina">Elimina</button></div>
       ${confBox}</section>`;
+}
+const PONTE_EMAIL = 19;   // dal ponte 19 il ponte manda ai clienti l'email di attivazione
+function confEmail(b) {   // prima dell'email al cliente: a chi va e da quale account parte; se manca, l'email si scrive qui
+  const A = appB(b), annulla = '<button type="button" class="btn" data-act="annulla">Annulla</button>';
+  if ((+ST.versione || 0) < PONTE_EMAIL) {
+    const da14 = 'installata' in ST;
+    return `<div class="conf"><p><b>Per mandare l’email serve il ponte ${PONTE_EMAIL}.</b> ${da14 ? 'Si aggiorna da qui, senza copiarlo su Google.' : 'Copialo a mano su Google un’ultima volta: dalla versione 14 si aggiorna da qui.'}</p>
+      <div class="acts">${annulla}${da14 ? '<button type="button" class="btn pri" data-act="aggiorna-ponte">Aggiorna il ponte</button>' : ''}</div></div>`;
+  }
+  const da = `Parte da ${esc(ST.account)}, a nome di Cosmos Technology.`;
+  if (!b.email) return `<div class="conf"><p><b>Manca l’email ${esc(A.di)}.</b> Scrivila qui: la salvo nell’anagrafica e mando codice e indirizzo. ${da}</p>
+      <label class="fld"><span>Email ${esc(A.di)}</span><input type="email" data-k="ml.email" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="nome@esempio.it"></label>
+      <p class="err" id="ml-err" role="alert"></p>
+      <div class="acts">${annulla}<button type="button" class="btn pri" data-act="manda-email">Salva e manda</button></div></div>`;
+  return `<div class="conf"><p><b>Mandare codice e indirizzo a ${esc(b.email)}?</b> ${da}</p>
+      <p class="err" id="ml-err" role="alert"></p>
+      <div class="acts">${annulla}<button type="button" class="btn pri" data-act="manda-email">Manda</button></div></div>`;
 }
 function subClaude(b) {
   if (!diApp(b, 'baristaflow')) return `<section class="card" id="ass-bar">${assBar(b)}</section>`;   // le altre app: solo l'assistente
@@ -1898,7 +1931,12 @@ const AZ = {
   sub: el => { UI.sub = el.dataset.v; UI.form = null; UI.conferma = null; renderSheet(); $('#sheet .sh-body').scrollTop = 0; if (UI.sub === 'claude') caricaLetture(UI.sheet.codice); },
   chiudi: () => chiudi(),
   annulla: () => { UI.conferma = null; renderSheet(); },
-  chiedi: el => { UI.conferma = el.dataset.v; renderSheet(); const c = $('#sheet .conf'); if (c) c.scrollIntoView({block: 'nearest', behavior: 'smooth'}); },
+  chiedi: el => {
+    UI.conferma = el.dataset.v; renderSheet();
+    const c = $('#sheet .conf'); if (!c) return;
+    c.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    const f = c.querySelector('input'); if (f) f.focus({preventScroll: true});   // l'email che manca: si scrive subito
+  },
   seg: el => {   // un segmento dentro un modulo: il valore va nel campo nascosto accanto
     const box = el.parentNode, k = box.dataset.seg, inp = box.parentNode.querySelector(`input[data-k="${k}"]`);
     for (const x of box.children) x.setAttribute('aria-pressed', x === el);
@@ -1994,6 +2032,13 @@ const AZ = {
   },
   copia: async el => toast(await copia(el.dataset.v) ? 'Copiato.' : 'Non riesco a copiare: tieni premuto sul testo per selezionarlo.'),
   'copia-msg': async () => toast(await copia(messaggio(cliente())) ? 'Messaggio copiato: incollalo dove vuoi.' : 'Non riesco a copiare: usa WhatsApp o copia codice e indirizzo uno alla volta.'),
+  'manda-email': async el => {   // il ponte manda codice e indirizzo all'email del cliente; quella scritta nella conferma va prima nell'anagrafica
+    const b = cliente(), inp = $('#sheet [data-k="ml.email"]'), email = inp ? inp.value.trim() : '';
+    if (inp && !email) { $('#ml-err').textContent = `Scrivi l’email ${appB(b).di}.`; inp.focus(); return; }
+    const r = await fai(el, 'email-attivazione', email ? {codice: b.codice, email} : {codice: b.codice}, $('#ml-err'));
+    if (r && (r.ok || r.stato)) svuota('ml');   // l'email scritta è nell'anagrafica, anche se Google non l'ha mandata
+    if (r && r.ok) { UI.conferma = null; renderSheet(); toast(`Email mandata a ${r.a}.`); }
+  },
   impegno: el => { UI.imp.impegno = el.dataset.v; for (const x of el.parentNode.children) x.setAttribute('aria-pressed', x === el); },
   'salva-imp': async el => {
     const r = await fai(el, 'impostazioni', {...valori($('#cfg'), 'cl'), impegno: UI.imp.impegno}, $('#cfg-err'));
@@ -2037,7 +2082,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && SCAN.stream) { fermaScanner(); return; }
   if (e.key === 'Escape' && UI.sheet) chiudi();
   if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])')) {   // Invio in un campo: come il pulsante principale del suo modulo
-    const box = e.target.closest('.modulo, .card, #sheet .sh-body') || document;
+    const box = e.target.closest('.conf, .modulo, .card, #sheet .sh-body') || document;   // .conf: l'email da scrivere nella conferma
     const b = (e.target.closest('#sheet') && !e.target.closest('.modulo, .card') && $('#sheet .sh-foot .btn.pri')) || box.querySelector('.btn.pri');
     if (b) { e.preventDefault(); b.click(); }
   }

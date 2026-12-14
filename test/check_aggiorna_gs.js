@@ -10,9 +10,9 @@ let fails = 0;
 const check = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) fails++; };
 
 const V = +SRC.match(/^var VERSIONE = (\d+);/m)[1];
-const RAW = 'https://raw.githubusercontent.com/BLFRLRNZ/Barista-administration-/main/apps-script/claude-ponte.gs';
-const PAGES = 'https://blfrlrnz.github.io/Barista-administration-/apps-script/claude-ponte.gs';
-check(SRC.includes(`'${RAW}'`) && /^var BASE = 1;/m.test(SRC) && SRC.includes("APP + 'apps-script/claude-ponte.gs'"), `il ponte si aggiorna dal repository di Barista Flow Admin (o dal sito), BASE 1, versione ${V}`);
+const RAW = 'https://raw.githubusercontent.com/BLFRLRNZ/Cosmos-tecnology-admin/main/apps-script/claude-ponte.gs';
+const PAGES = 'https://blfrlrnz.github.io/Cosmos-tecnology-admin/apps-script/claude-ponte.gs';
+check(SRC.includes(`'${RAW}'`) && /^var BASE = 1;/m.test(SRC) && SRC.includes("APP + 'apps-script/claude-ponte.gs'"), `il ponte si aggiorna dal repository di Cosmos, Cosmos-tecnology-admin (o dal sito), BASE 1, versione ${V}`);
 
 const pubblicato = (v, extra = {}) => {
   let s = SRC.replace(/^var VERSIONE = \d+;/m, `var VERSIONE = ${v};`);

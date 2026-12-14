@@ -82,7 +82,7 @@ try:
         con.click(".tabs [data-v=impostazioni]")
         card = testo(con, "#cfg-app")
         check(con.locator("#cfg-app").count() == 1 and con.locator("#v-imp, .hero + #cfg-app, #app > section.hero + section#cfg-app").count() >= 1, "console su Google: «App sul telefono» in cima alle Impostazioni")
-        check("blfrlrnz.github.io/Barista-administration-" in card and con.locator("#cfg-app .row").count() == 0, "la card dice dove si apre l’app; ancora nessun dispositivo")
+        check("blfrlrnz.github.io/Cosmos-tecnology-admin" in card and con.locator("#cfg-app .row").count() == 0, "la card dice dove si apre l’app; ancora nessun dispositivo")
 
         # l'app sull'iPhone, la prima volta
         tctx = br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=IPHONE, locale="it-IT", timezone_id="Europe/Rome", color_scheme="light")

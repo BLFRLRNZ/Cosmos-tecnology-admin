@@ -61,7 +61,7 @@ check(![...s.props.values()].some(v => v.includes(tel.chiave)), 'la chiave in ch
 // l'app usa il pannello con la chiave
 const app = (k, azione, dati) => post({cosa: 'pannello', disp: k.disp, chiave: k.chiave, azione, dati});
 r = app(tel, 'stato');
-check(r.ok && r.stato && r.stato.account === OWNER && r.stato.versione === VER && r.stato.app === 'https://blfrlrnz.github.io/Barista-administration-/', 'dall’app: lo stato del pannello, con l’indirizzo dell’app');
+check(r.ok && r.stato && r.stato.account === OWNER && r.stato.versione === VER && r.stato.app === 'https://blfrlrnz.github.io/Cosmos-tecnology-admin/', 'dall’app: lo stato del pannello, con l’indirizzo dell’app');
 const d0 = r.stato.dispositivi;
 check(d0.length === 1 && d0[0].id === tel.disp && d0[0].nome === 'iPhone di Lorenzo' && d0[0].creato === now && !('h' in d0[0]), 'nello stato l’elenco dei dispositivi, senza impronte');
 check(JSON.stringify(r.stato).indexOf(tel.chiave) < 0, 'la chiave non torna mai indietro');
@@ -125,7 +125,7 @@ check(/solo con l’account Google/.test(nega(() => s.codiceApp())), 'codiceApp:
 chi = OWNER;
 s.Logger.lines.length = 0;
 const dalEditor = s.codiceApp();
-check(/^\d{6}$/.test(dalEditor) && s.Logger.lines.some(l => l.includes(dalEditor.slice(0, 3) + ' ' + dalEditor.slice(3)) && l.includes('vale 10 minuti') && l.includes('https://blfrlrnz.github.io/Barista-administration-/')), `codiceApp: il codice nel log, con lo spazio, quanto vale e dove si apre l'app (${s.Logger.lines.join(' | ')})`);
+check(/^\d{6}$/.test(dalEditor) && s.Logger.lines.some(l => l.includes(dalEditor.slice(0, 3) + ' ' + dalEditor.slice(3)) && l.includes('vale 10 minuti') && l.includes('https://blfrlrnz.github.io/Cosmos-tecnology-admin/')), `codiceApp: il codice nel log, con lo spazio, quanto vale e dove si apre l'app (${s.Logger.lines.join(' | ')})`);
 r = post({cosa: 'abbina', codice: dalEditor, nome: 'iPhone dall’editor'});
 check(r.ok && r.nome === 'iPhone dall’editor', 'e con quel codice l’app si collega');
 const pag = s.doGet({parameter: {}});

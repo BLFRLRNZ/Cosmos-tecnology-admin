@@ -1,6 +1,7 @@
 """La console del ponte nel browser, a misura di telefono: lo script vero (apps-script/claude-ponte.gs) gira in un Google finto
 (test/fake_pannello.js) che serve la pagina come HtmlService e risponde a google.script.run.
-Primo avvio guidato (chiave provata prima di salvarla, indirizzo per i bar, primo cliente con il codice da mandare),
+Primo avvio guidato (chiave provata prima di salvarla, indirizzo per i bar, primo cliente con il codice da mandare: WhatsApp,
+copia, e l'email di attivazione che manda il ponte, con l'email scritta lì se manca o già nel nuovo cliente),
 abbonamento (primo canone, pagamento proposto e registrato, modifica e rimozione), servizio scelto a mano, piano,
 interventi da fatturare, anagrafica con telefono ed email, anagrafica dal bar (vuoti riempiti, diversi proposti con «Usa» e «Tieni il mio»), nuovo codice, Claude con il tetto e le letture, testo che resta
 mentre il ponte risponde, clienti da seguire e badge, incassi e margini, avvisi ai bar, regole degli abbonamenti, riepilogo
@@ -114,6 +115,36 @@ try:
         check("copiato" in toast(pg).lower() and pg.evaluate("navigator.clipboard.readText()") == msg, "Copia il messaggio: negli appunti lo stesso testo")
         check("non si è ancora collegato." in testo(pg, "#sheet .conn") and ".." not in testo(pg, "#sheet .conn"), "il bar non si è ancora collegato")
         pg.screenshot(path=str(DIR / "02_nuovo_cliente.png"), style=SENZA_TOAST)
+
+        # ---------- l’email di attivazione (ponte 19): il ponte la manda, a nome di Cosmos Technology ----------
+        pg.click("#sheet [data-act=chiedi][data-v=email]"); pg.wait_for_timeout(150)
+        conf = lambda: testo(pg, "#sheet .conn .conf")
+        check("Manca l’email del bar." in conf() and f"Parte da {OWNER}, a nome di Cosmos Technology." in conf() and pg.evaluate("document.activeElement.dataset.k") == "ml.email",
+              "«Manda per email» senza email del bar: la si scrive lì (il campo è già pronto), e dice da quale account parte")
+        pg.screenshot(path=str(DIR / "02b_email_manca.png"), style=SENZA_TOAST)
+        clic(pg, "#sheet [data-act=manda-email]")
+        check(testo(pg, "#ml-err") == "Scrivi l’email del bar." and stato()["inviate"] == [], "vuota: lo dice, e non parte niente")
+        pg.fill("[data-k='ml.email']", "bar@centrale"); invio(pg, "[data-k='ml.email']")
+        check("non sembra giusta" in testo(pg, "#ml-err") and riga_bar(code)[11] == "" and len(ctx.pages) == 1, "un’email sbagliata (con Invio): errore lì, niente nel foglio, e Invio non apre WhatsApp")
+        pg.fill("[data-k='ml.email']", " Info@BarCentrale.it "); invio(pg, "[data-k='ml.email']")
+        inv = stato()["inviate"]
+        check(len(inv) == 1 and inv[0]["to"] == "info@barcentrale.it" and inv[0]["name"] == "Cosmos Technology" and inv[0]["subject"] == "Barista Flow · Attivazione del servizio" and code in inv[0]["htmlBody"] and IND in inv[0]["htmlBody"],
+              "«Salva e manda»: parte una email al bar, a nome di Cosmos Technology, con codice e indirizzo")
+        check("Email mandata a info@barcentrale.it." in toast(pg) and riga_bar(code)[11] == "info@barcentrale.it" and pg.locator("#sheet .conn .conf").count() == 0 and len(ctx.pages) == 1,
+              "l’email scritta è nell’anagrafica, la conferma si chiude, un avviso dice a chi è andata")
+        check(re.fullmatch(r"Email mandata a info@barcentrale\.it, oggi \d\d:\d\d\.", testo(pg, "#sheet .conn .mandata")) is not None and pg.locator("[data-k='an.email']").input_value() == "info@barcentrale.it",
+              "nella scheda resta scritto a chi e quando, e l’email è nel campo dell’anagrafica")
+        pg.screenshot(path=str(DIR / "02c_email_mandata.png"), style=SENZA_TOAST)
+        pg.click("#sheet [data-act=chiedi][data-v=email]"); pg.wait_for_timeout(150)
+        check(conf().startswith("Mandare codice e indirizzo a info@barcentrale.it?") and pg.locator("#sheet .conn .conf input").count() == 0 and testo(pg, "#sheet .conn .conf [data-act=manda-email]") == "Manda",
+              "con l’email nell’anagrafica la conferma dice solo a chi va")
+        pg.click("#sheet .conn .conf [data-act=annulla]")
+        check(pg.locator("#sheet .conf").count() == 0 and len(stato()["inviate"]) == 1, "Annulla: niente parte")
+        v0 = pg.evaluate("ST.versione"); pg.evaluate("ST.versione = 18")   # una console già nuova con un ponte di prima: l’email chiede l’aggiornamento
+        pg.click("#sheet [data-act=chiedi][data-v=email]"); pg.wait_for_timeout(150)
+        check("serve il ponte 19" in conf() and pg.locator("#sheet .conn .conf [data-act=aggiorna-ponte]").count() == 1 and pg.locator("#sheet .conn .conf [data-act=manda-email]").count() == 0,
+              "con il ponte 18: invece di mandare, propone di aggiornarlo da lì")
+        pg.evaluate(f"ST.versione = {v0}"); pg.click("#sheet .conn .conf [data-act=annulla]")
         r = bar_app(code)
         check(r["ok"] and r["servizio"]["fase"] == "scadenza" and r["servizio"]["primo"] and r["servizio"]["giorni"] == 0 and r["lettura"], "il bar si collega: primo canone da pagare oggi, lettura attiva")
 
@@ -298,12 +329,19 @@ try:
 
         # ---------- il ponte si aggiorna dalla console: lo scarica lui da GitHub ----------
         VP = int(re.search(r"^var VERSIONE = (\d+);", (ROOT / "apps-script" / "claude-ponte.gs").read_text(encoding="utf-8"), re.M).group(1))
-        check(f"Versione {VP}." in testo(pg, "#cfg-ponte") and pg.locator("#cfg-ponte [data-act=aggiorna-ponte]").inner_text().strip() == "Controlla se c’è una versione nuova", "Impostazioni: il ponte, la sua versione e «Controlla se c’è una versione nuova»")
+        check(testo(pg, "#cfg-ponte .ver b") == f"Versione {VP}" and testo(pg, "#cfg-ponte .ver .chip.okk") == "Aggiornato" and "Nello script su Google" not in testo(pg, "#cfg-ponte")
+              and "Non serve ricopiare niente su Google" in testo(pg, "#cfg-ponte") and pg.locator("#cfg-ponte [data-act=aggiorna-ponte]").inner_text().strip() == "Controlla se c’è una versione nuova",
+              "Impostazioni: il ponte, la sua versione «Aggiornato», che non va ricopiato su Google, e «Controlla se c’è una versione nuova»")
+        pg.evaluate(f"ST.versione = {VP - 1}; render()")   # la console conosce una versione più nuova di quella che risponde
+        check(testo(pg, "#cfg-ponte .chip.amb") == f"C’è la {VP}" and pg.locator("#cfg-ponte .btn.pri[data-act=aggiorna-ponte]").inner_text().strip() == f"Aggiorna alla versione {VP}" and pg.locator("#cfg-ponte .alert").count() == 0,
+              "una versione nuova: «C’è la …» accanto al numero e il tasto per aggiornare, senza altri avvisi")
+        pg.evaluate(f"ST.versione = {VP}; render()")
         clic(pg, "#cfg-ponte [data-act=aggiorna-ponte]")
         check("scaricare la versione nuova" in toast(pg), "GitHub non risponde: lo dice")
         ctl("/__pubblica", re.sub(r"^var VERSIONE = \d+;", f"var VERSIONE = {VP + 1};", (ROOT / "apps-script" / "claude-ponte.gs").read_text(encoding="utf-8"), flags=re.M))
         clic(pg, "#cfg-ponte [data-act=aggiorna-ponte]")
-        check(f"Ponte aggiornato alla versione {VP + 1}." in toast(pg) and f"Versione {VP + 1} (su Google c’è la {VP}: questa l’ha scaricata la console)." in testo(pg, "#cfg-ponte"), "«Aggiorna»: il ponte scarica la versione nuova e risponde lei")
+        check(f"Ponte aggiornato alla versione {VP + 1}." in toast(pg) and testo(pg, "#cfg-ponte .ver b") == f"Versione {VP + 1}" and testo(pg, "#cfg-ponte .ver .chip.okk") == "Aggiornato"
+              and re.search(rf"Nello script su Google è rimasta la {VP}, quella che hai incollato a mano, ed è normale: il ponte parte da lì e usa la {VP + 1}, scaricata da GitHub oggi \d\d:\d\d\.", testo(pg, "#cfg-ponte")), "«Aggiorna»: il ponte scarica la versione nuova e risponde lei")
         check(f"versione {VP + 1}" in testo(pg, ".foot").lower() and "Aggiornamento del ponte" in stato()["sheets"], "in fondo alla pagina la versione nuova; nel foglio quella scaricata")
         clic(pg, "#cfg-ponte [data-act=aggiorna-ponte]")
         check("già all’ultima versione" in toast(pg), "riprovando: è già all’ultima versione")
@@ -386,8 +424,19 @@ try:
         pg.click("#sheet [data-act=nuovo][data-v=atlas]")
         check(pg.locator("#sheet [data-seg=prodotto] [aria-pressed=true]").inner_text() == "Atlas" and pg.locator("#sheet [data-seg=assistente]").count() == 1 and "Nome dell’impresa" in testo(pg, "#sheet") and "a voce dal cantiere" in testo(pg, "#sheet"),
               "Nuovo cliente da Atlas: l’app è già Atlas, il nome è dell’impresa, e si può dare l’assistente (ponte 18)")
-        pg.fill("#sheet [data-k=nome]", "Edil Sud"); pg.fill("#sheet [data-k=canone]", "59"); pg.click("#sheet [data-seg=assistente] [data-v=si]"); clic(pg, "[data-act=crea-cliente]")
+        pg.fill("#sheet [data-k=nome]", "Edil Sud"); pg.fill("#sheet [data-k=email]", "edil.sud@"); pg.fill("#sheet [data-k=canone]", "59"); pg.click("#sheet [data-seg=assistente] [data-v=si]"); clic(pg, "[data-act=crea-cliente]")
+        check("email" in testo(pg, "#ferr") and aperto(pg) and pg.locator("#sheet .code").count() == 0, "nuovo cliente con un’email sbagliata: errore, il cliente non si crea")
+        pg.fill("#sheet [data-k=email]", "Ufficio@EdilSud.it"); clic(pg, "[data-act=crea-cliente]")
         codeA = pg.locator("#sheet .code").inner_text()
+        check(riga_bar(codeA)[11] == "ufficio@edilsud.it" and pg.locator("[data-k='an.email']").input_value() == "ufficio@edilsud.it", "l’email scritta nel nuovo cliente va nell’anagrafica")
+        pg.click("#sheet [data-act=chiedi][data-v=email]"); pg.wait_for_timeout(150)
+        check(testo(pg, "#sheet .conn .conf").startswith("Mandare codice e indirizzo a ufficio@edilsud.it?"), "subito «Manda per email»: chiede solo conferma")
+        clic(pg, "#sheet .conn .conf [data-act=manda-email]")
+        mA = stato()["inviate"][-1]
+        check(mA["to"] == "ufficio@edilsud.it" and mA["subject"] == "Atlas · Attivazione del servizio" and 'href="https://blfrlrnz.github.io/Atlas/"' in mA["htmlBody"] and codeA in mA["htmlBody"] and "Codice dell’impresa" in mA["htmlBody"]
+              and "Email mandata a ufficio@edilsud.it" in toast(pg), "all’impresa l’email di Atlas: «Apri Atlas», il codice dell’impresa e dove si scrive")
+        (SHOTS / "email").mkdir(exist_ok=True)   # l’email com’è, da guardare in una casella di posta
+        (SHOTS / "email" / "atlas.html").write_text(f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{mA['subject']}</title><body style='margin:0'>{mA['htmlBody']}", encoding="utf-8")
         check(re.fullmatch(r"AT-[A-Z2-9]{4}-[A-Z2-9]{4}", codeA) is not None and riga_bar(codeA)[19] == "atlas" and riga_bar(codeA)[17] == "sì" and "Atlas" in testo(pg, "#sheet .sh-app"),
               f"creata l’impresa ({codeA}): un codice di Atlas, con l’assistente")
         msg = unquote(pg.locator("#sheet a.btn[href^='https://wa.me/']").get_attribute("href").split("text=", 1)[1])

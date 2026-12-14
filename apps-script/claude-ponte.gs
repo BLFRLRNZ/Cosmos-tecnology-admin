@@ -19,11 +19,13 @@
  *   Questi controlli non tolgono niente al bar: si contano a parte e il pannello li fa vedere, con il costo;
  * - ha un pannello: aprendo l'URL dell'app web con il tuo account Google gestisci tutto da lì; ogni mattina, se vuoi,
  *   ti manda per email scadenze e ritardi. A chiunque altro lo stesso indirizzo risponde soltanto che il ponte c'è;
+ * - manda per email ai clienti codice e indirizzo per attivare la loro app, con il link (dalla versione 19);
  * - risponde all'app della console sul telefono e sull'iPad (Cosmos, su GitHub Pages): ogni dispositivo si
  *   collega una volta con un codice di 6 cifre chiesto dal pannello, e poi ha la sua chiave, che puoi revocare;
  * - si aggiorna dalla console (dalla versione 14): «Aggiorna il ponte» scarica la versione nuova dal repository su GitHub
  *   e la usa al posto di questa, senza copiarla e senza ripubblicare.
- * Come si installa: README di Cosmos (repository Barista-administration-), sezione «Il ponte».
+ * Come si installa: README di Cosmos (repository Cosmos-tecnology-admin, che fino al 14 dicembre 2026 si chiamava
+ *   Barista-administration-), sezione «Il ponte».
  */
 
 // Valori di partenza: si cambiano dal pannello (Impostazioni), senza toccare lo script.
@@ -38,7 +40,7 @@ var LIMITA_DOPO = 10;                               // giorni di ritardo dopo i 
 var SOSPENDI_DOPO = 30;                             // giorni di ritardo dopo i quali l'app va in sola lettura (0: mai)
 var CAMBIO = 0.89;                                  // euro per un dollaro, per i margini: Claude costa in dollari
 var SICUREZZA = 10;                                 // per cento in più sul costo stimato: il conto vero di Claude esce un po' più alto della stima
-var APP = 'https://blfrlrnz.github.io/Barista-administration-/';   // l'app della console (GitHub Pages): se la pubblichi altrove, cambia qui
+var APP = 'https://blfrlrnz.github.io/Cosmos-tecnology-admin/';   // l'app della console (GitHub Pages): se la pubblichi altrove, cambia qui
 var ORA_EMAIL = 8;                                  // ora del riepilogo del mattino
 // Fissi
 var MAX_FOTO = 3;                                   // foto per lettura: fronte, retro, timbro
@@ -50,12 +52,16 @@ var GIRI_AIUTO = 10;                                // chiamate a Claude per dom
 var MAX_AIUTO = 300000;                             // grandezza massima di una richiesta all'assistente (caratteri)
 var MAX_FATTURE = 3000;                             // controlli delle fatture al mese per bar, al massimo: non è un tetto del bar, solo una sicura
 var MAX_RICH_FATTURE = 400000;                      // grandezza massima di un controllo delle fatture (caratteri)
-var VERSIONE = 18;
+var VERSIONE = 19;
 var BASE = 1;   // permessi di Google e funzioni chiamate da fuori (menu, attivatori, pannello): una versione con BASE più alta si copia a mano
 
 /* le app della linea Cosmos: la chiave va nella colonna «App» del foglio «Bar» (vuota: Barista Flow, come i clienti di prima)
    e nelle richieste delle app (prodotto=…; Barista Flow non lo manda). sigla: l'inizio dei codici dei clienti */
 var PRODOTTI = {baristaflow: {nome: 'Barista Flow', sigla: 'BF', cliente: 'bar', assistente: true}, atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true}};   // assistente: dalla versione 18 anche Atlas
+// per l'email di attivazione (dalla versione 19): dove si apre l'app e dove il cliente scrive indirizzo e codice
+var ATTIVAZIONE = {baristaflow: {sito: 'https://blfrlrnz.github.io/BaristaFlow/', dove: 'Impostazioni → Servizio e collegamenti → Attiva il servizio', di: 'del bar', suo: 'il tuo bar'},
+  atlas: {sito: 'https://blfrlrnz.github.io/Atlas/', dove: 'Impostazioni → Servizio → Attiva il servizio', di: 'dell’impresa', suo: 'la tua impresa'}};
+var MITTENTE = 'Cosmos Technology';   // il nome con cui arrivano ai clienti le email del ponte; l'indirizzo è quello dell'account Google
 function prodotto_(x) { var k = String(x == null ? '' : x).trim().toLowerCase().replace(/[^a-z]/g, ''); return PRODOTTI[k] ? k : 'baristaflow'; }
 function prodottoValido_(x) { var k = String(x == null ? '' : x).trim().toLowerCase(); return PRODOTTI[k] ? k : ''; }
 var FOGLIO_BAR = 'Bar', FOGLIO_LETTURE = 'Letture', FOGLIO_PAGAMENTI = 'Pagamenti', FOGLIO_INTERVENTI = 'Interventi', FOGLIO_AVVISI = 'Avvisi';
@@ -134,13 +140,13 @@ function json(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 
 /* ---------- aggiornamenti dalla console (dalla versione 14) ----------
    «Aggiorna il ponte» nella console: il ponte scarica la versione nuova sempre dagli stessi indirizzi (il repository di
-   Cosmos su GitHub, Barista-administration-: la console fa partire l'aggiornamento, non manda codice), controlla che sia il ponte, più
+   Cosmos su GitHub, Cosmos-tecnology-admin: la console fa partire l'aggiornamento, non manda codice), controlla che sia il ponte, più
    nuovo, con la stessa BASE, e che parta; la tiene nel foglio «Aggiornamento del ponte» (nascosto) con la sua impronta.
    Da lì le richieste, il pannello, il menu e il riepilogo del mattino la eseguono al posto di questa, dentro una funzione
    sua: le sue variabili restano sue. Se il foglio sparisce o non torna con l'impronta risponde di nuovo questa; se non
    parte, o si rompe rispondendo tre volte in dieci minuti, resta questa e quella non si reinstalla. Per tornare a mano a
    questa versione basta cancellare il foglio. Una versione con BASE più alta (permessi nuovi) si copia a mano. */
-var AGGIORNA_DA = ['https://raw.githubusercontent.com/BLFRLRNZ/Barista-administration-/main/apps-script/claude-ponte.gs', APP + 'apps-script/claude-ponte.gs'];
+var AGGIORNA_DA = ['https://raw.githubusercontent.com/BLFRLRNZ/Cosmos-tecnology-admin/main/apps-script/claude-ponte.gs', APP + 'apps-script/claude-ponte.gs'];
 var FOGLIO_AGGIORNAMENTO = 'Aggiornamento del ponte';
 var PEZZO_PONTE = 30000;   // la cache tiene 100 KB per valore, una cella del foglio 50.000 caratteri: 30.000 ci stanno sempre
 var NUOVA_PONTE;   // in questa esecuzione: la versione scaricata caricata (null se non c'è, undefined se non ancora guardato)
@@ -911,6 +917,7 @@ function azione_(azione, dati) {
     case 'scollega': return scollegaDispositivo_(d.id);
     case 'aggiorna-ponte': return aggiornaPonte_();
     case 'tieni-dal-bar': return tieniDalBar_(d);
+    case 'email-attivazione': return mandaAttivazione_(d);
   }
   throw new Error('Azione sconosciuta: ' + azione);
 }
@@ -928,6 +935,7 @@ function stato_() {
     bar: elencoBar_().map(function (b) {
       var u = usoRec_(pr, b.codice);
       b.usate = u.n; b.costo = u.costo; b.aiuto = usoAiuto_(b.codice); b.fatture = usoFatture_(b.codice); b.abb = abbonamento_(b, pagatoFino_(b.codice, pag), o); b.visto = vistoRec_(pr, b.codice);
+      b.mail = mailRec_(pr, b.codice);   // l'email di attivazione: a chi e quando (dalla versione 19)
       b.prossimo = b.piano && b.canone > 0 ? {importo: b.canone, fino: prossimoFino_(b, b.abb.coperto)} : null;   // il canone da registrare
       delete b.riga; return b;
     }),
@@ -1135,6 +1143,7 @@ function cambiaCodice_(d) {   // il vecchio codice smette subito di valere; foto
     if (v != null) { pr.setProperty('visto|' + nuovo, v); pr.deleteProperty('visto|' + c); }
     pr.setProperty('prima|' + nuovo, JSON.stringify([c].concat(precedenti_(pr, c)).slice(0, 20)));   // per ritrovarne le letture
     pr.deleteProperty('prima|' + c);
+    pr.deleteProperty('mail|' + c);   // l'email di attivazione mandata aveva il codice vecchio: quella nuova è da mandare
     [[FOGLIO_PAGAMENTI, 3], [FOGLIO_INTERVENTI, 3], [FOGLIO_AVVISI, 3]].forEach(function (f) {
       var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(f[0]); if (!sh) return;
       sh.getDataRange().getValues().forEach(function (x, i) { if (i && String(x[f[1] - 1]).trim().toUpperCase() === c) sh.getRange(i + 1, f[1], 1, 1).setValues([[nuovo]]); });
@@ -1148,7 +1157,7 @@ function eliminaBar_(d) {   // la riga sparisce dal foglio «Bar»; letture, pag
     var r = rigaBar_(c); if (!r) return sparito_();
     r.sh.deleteRow(r.riga);
     var pr = PropertiesService.getScriptProperties();
-    ['uso|', 'prima|', 'visto|'].forEach(function (k) { pr.deleteProperty(k + c); });
+    ['uso|', 'prima|', 'visto|', 'mail|'].forEach(function (k) { pr.deleteProperty(k + c); });
     return {ok: true, stato: stato_()};
   });
 }
@@ -1345,6 +1354,61 @@ function manda_(r) {
   var html = '<div style="font:15px/1.5 sans-serif;color:#17211d;max-width:560px">' + (sez.length ? sez.join('') : '<p>Tutto in regola: nessun ritardo e nessuna scadenza vicina.</p>') +
     '<p style="margin-top:18px;color:#5c6661">' + h(piede) + '</p>' + (c.indirizzo ? '<p><a href="' + h(c.indirizzo) + '">Apri la console</a></p>' : '') + '</div>';
   MailApp.sendEmail({to: r.a, subject: r.oggetto, htmlBody: html, body: (testo.length ? testo.join('\n\n') : 'Tutto in regola.') + '\n\n' + piede, name: 'Cosmos'});
+}
+/* ---------- l'email di attivazione (dalla versione 19) ----------
+   «Email» nella scheda del cliente: il ponte manda al cliente codice e indirizzo del servizio, con il link dell'app e dove
+   si scrivono. Va solo all'email del foglio «Bar» (se mancava, la console la manda insieme e finisce prima nel foglio).
+   Parte dall'account Google del ponte, con il nome di Cosmos Technology: le risposte tornano a quell'account. Si segna a
+   chi e quando (mail|codice) per la console; con un codice nuovo il segno sparisce: l'email di prima ha quello vecchio. */
+function mailRec_(pr, c) { try { var x = JSON.parse(pr.getProperty('mail|' + c) || 'null'); return x && x.t && x.a ? {t: Number(x.t), a: String(x.a)} : null; } catch (e) { return null; } }
+function mandaAttivazione_(d) {
+  var c = codiceValido_(d.codice), nuova = testo_(d.email, 120).toLowerCase(), ind = imp_().indirizzo;
+  if (nuova && !emailValida_(nuova)) return no_('L’email del cliente non sembra giusta.');
+  if (!ind) return no_('Manca l’indirizzo del servizio: salvalo nelle impostazioni, poi manda l’email.');
+  var b = conLucchetto_(function () {
+    var r = rigaBar_(c); if (!r) return null;
+    if (nuova) r.sh.getRange(r.riga, COL.email + 1, 1, 1).setValues([[cella_(nuova)]]);
+    return barDaRiga_(r.sh.getRange(r.riga, 1, 1, TESTA_BAR.length).getValues()[0], r.riga - 1);
+  });
+  if (!b) return sparito_();
+  var fermo = function (m) { var x = no_(m); if (nuova) x.stato = stato_(); return x; };   // l'email appena salvata la console la deve vedere
+  if (!b.email || !emailValida_(b.email)) return fermo('Manca l’email del cliente: scrivila nell’anagrafica.');
+  var resto = 1;
+  try { resto = MailApp.getRemainingDailyQuota(); } catch (err) { resto = 1; }
+  if (resto < 1) return fermo('Per oggi Google non lascia mandare altre email da questo account: riprova domani.');
+  var m = emailAttivazione_(b, ind);
+  try { MailApp.sendEmail({to: b.email, subject: m.oggetto, htmlBody: m.html, body: m.testo, name: MITTENTE}); }
+  catch (err) { return fermo('Google non ha mandato l’email: ' + String((err && err.message) || err).slice(0, 160)); }
+  PropertiesService.getScriptProperties().setProperty('mail|' + b.codice, JSON.stringify({t: Date.now(), a: b.email}));
+  return {ok: true, a: b.email, stato: stato_()};
+}
+function emailAttivazione_(b, ind) {   // {oggetto, testo, html}: la stessa sostanza del messaggio di WhatsApp, con il pulsante dell'app
+  var P = PRODOTTI[b.prodotto] || PRODOTTI.baristaflow, A = ATTIVAZIONE[b.prodotto] || ATTIVAZIONE.baristaflow, contatto = imp_().contatto;
+  var h = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var saluto = 'Buongiorno' + (b.referente ? ' ' + b.referente : '') + ',', cosa = 'ecco i dati per attivare il servizio di ' + P.nome + (b.nome ? ' per ' + b.nome : '') + '.';
+  var etichetta = 'Codice ' + A.di, nota = 'Il codice vale solo per ' + A.suo + ': non condividerlo.';
+  var testo = [saluto, cosa, '', 'L’app: ' + A.sito, 'Se è già sulla schermata Home, aprila da lì.', '', 'In ' + P.nome + ' apri ' + A.dove + ' e scrivi:', '',
+    'Indirizzo del servizio:', ind, '', etichetta + ':', b.codice, '', nota].concat(contatto ? ['Per qualsiasi cosa: ' + contatto] : [], ['', MITTENTE]).join('\n');
+  var mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace";
+  var valore = function (titolo, v, stile) {
+    return '<div style="background:#f2f3f5;border-radius:12px;padding:12px 14px;margin:0 0 8px"><div style="font-size:13px;line-height:1.4;color:#5d6670">' + h(titolo) + '</div>' +
+      '<div style="' + stile + ';font-family:' + mono + ';color:#17191c;margin-top:2px">' + h(v) + '</div></div>';
+  };
+  var html = '<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">' + h('Codice e indirizzo per attivare ' + P.nome + '.') + '</div>' +
+    '<div style="background:#eef0f2;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#17191c">' +
+    '<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden">' +
+    '<div style="background:#15181c;padding:18px 24px"><div style="font-size:20px;font-weight:700;line-height:1.2;color:#ffffff">' + h(P.nome) + '</div>' +
+    '<div style="font-size:13px;line-height:1.4;color:#9aa3ad;margin-top:2px">' + h(MITTENTE) + '</div></div>' +
+    '<div style="padding:24px">' +
+    '<p style="margin:0;font-size:16px;line-height:1.5">' + h(saluto) + '<br>' + h(cosa) + '</p>' +
+    '<p style="margin:22px 0 6px"><a href="' + h(A.sito) + '" style="display:inline-block;background:#ffb21e;color:#17130a;text-decoration:none;font-weight:600;font-size:16px;line-height:1.2;padding:13px 22px;border-radius:12px">Apri ' + h(P.nome) + '</a></p>' +
+    '<p style="margin:0 0 22px;font-size:13px;line-height:1.45;color:#5d6670">Se ' + h(P.nome) + ' è già sulla schermata Home, aprilo da lì.</p>' +
+    '<p style="margin:0 0 10px;font-size:15px;line-height:1.5">In ' + h(P.nome) + ' apri <b>' + h(A.dove) + '</b> e scrivi:</p>' +
+    valore('Indirizzo del servizio', ind, 'font-size:14px;line-height:1.45;word-break:break-all') +
+    valore(etichetta, b.codice, 'font-size:20px;line-height:1.3;font-weight:600;letter-spacing:.06em') +
+    '<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#5d6670">' + h(nota) + (contatto ? '<br>Per qualsiasi cosa: ' + h(contatto) : '') + '</p>' +
+    '</div></div></div>';
+  return {oggetto: P.nome + ' · Attivazione del servizio', testo: testo, html: html};
 }
 // senza argomenti dice se l'attivatore c'è; con true lo rimette all'ora scelta (o lo toglie se il riepilogo è spento)
 function orologio_(rifai) {
@@ -1726,6 +1790,12 @@ var PANNELLO = [
 ".nums b{color:var(--ink);font-weight:600}",
 ".conf{margin:12px 0 0;padding:14px;border-radius:16px;background:var(--surf3)}",
 ".conf p{font-size:14.5px;line-height:1.45}",
+".sheet .conf input[type=email]{background-color:var(--surf2)}",
+".ver{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:17px}",
+"#cfg-ponte .spieg{margin:8px 0 0}",
+"#cfg-ponte .btn.w{margin-top:14px}",
+".mandata{display:flex;align-items:flex-start;gap:8px;margin:12px 0 0}",
+".mandata svg.i{width:17px;height:17px;margin-top:1px;color:var(--good)}",
 ".modulo{margin:0 0 14px;padding:16px;border-radius:22px;background:var(--surf2);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--acc) 45%,transparent)}",
 ".contatti{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}",
 ".dalbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:-6px 0 12px;padding:8px 10px;border-radius:12px;background:var(--ambbg);color:var(--ink);font-size:14px;line-height:1.4}",
@@ -2389,7 +2459,7 @@ var PANNELLO = [
 "   le virgolette di un attributo, e nelle regex le due barre si scrivono \\/{2}. La prova è test/check_pagina_google.js. */",
 "window.__parte = 1;   // per il guardiano: lo script è partito",
 "let ST = /*STATO*/null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte",
-"const ULTIMO = 18;   // l'ultima versione del ponte pubblicata con questa console",
+"const ULTIMO = 19;   // l'ultima versione del ponte pubblicata con questa console",
 "const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)",
 "const UI = {tab: 'app', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};",
 "",
@@ -2540,9 +2610,13 @@ var PANNELLO = [
 "const FOTOCAMERA = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);",
 "// il link del collegamento, nel QR: l'app con codice e ponte dopo il #, così non passano dal sito dell'app.",
 "// Il ponte di Google si scrive corto (solo l'ID del deployment): il QR resta piccolo e si legge meglio.",
+"// dove si apre l'app della console: nell'app il suo stesso indirizzo (il ponte può ricordarne uno di prima: il repository ha",
+"// cambiato nome, da Barista-administration- a Cosmos-tecnology-admin), sulla pagina di Google quello che dice il ponte",
+"const indirizzoApp = () => APP ? location.origin + location.pathname : String((ST && ST.app) || '').split('#')[0];",
+"const nomeIndirizzo = u => String(u).replace(/^https?:\\/{2}/, '').replace(/index\\.html$/, '').replace(/\\/$/, '');",
 "function linkAbbina(codice, ponte) {",
 "  const m = /^https:\\/{2}script\\.google\\.com\\/(?:a\\/macros\\/([a-z0-9.-]+)|macros)\\/s\\/([\\w-]{20,})\\/exec$/i.exec(ponte);",
-"  const base = APP ? location.origin + location.pathname : String(ST.app || '').split('#')[0];",
+"  const base = indirizzoApp();",
 "  return base + '#abbina=' + codice + (m ? '.' + m[2] + (m[1] ? '.' + m[1] : '') : '&ponte=' + encodeURIComponent(ponte));",
 "}",
 "// dal testo di un QR (o dall'indirizzo con cui si apre l'app): {codice, url} del ponte, o null se non è un collegamento",
@@ -2918,12 +2992,16 @@ var PANNELLO = [
 "/* impostazioni */",
 "// il ponte: la versione che risponde e, dalla 14, l'aggiornamento da qui (lo scarica lui da GitHub, senza copiarlo su Google)",
 "function cardPonte() {",
-"  const v = +ST.versione || 0, nuova = ULTIMO > v, ag = ST.aggiornamento, da14 = 'installata' in ST;",
-"  const su = ST.installata && ST.installata !== v ? ` (su Google c’è la ${ST.installata}: questa l’ha scaricata la console)` : '';",
+"  const v = +ST.versione || 0, nuova = ULTIMO > v, ag = ST.aggiornamento, da14 = 'installata' in ST, inst = +ST.installata || 0;",
+"  // due versioni, che si confondono: quella incollata a mano nello script su Google (ha i permessi e fa partire il ponte)",
+"  // e quella che il ponte ha scaricato da GitHub con il tasto qui sotto, che è quella che risponde",
+"  const q = ag && ag.v === v && ag.t ? quando(ag.t) : '', il = q ? (/^\\d/.test(q) ? ' il ' : ' ') + q : '';",
+"  const sotto = da14 && inst && inst !== v ? `Nello script su Google è rimasta la ${inst}, quella che hai incollato a mano, ed è normale: il ponte parte da lì e usa la ${v}, scaricata da GitHub${il}.` : '';",
 "  return `<section class=\"card\" id=\"cfg-ponte\"><h3>Il ponte</h3>",
-"    <p class=\"muted\" style=\"margin-top:0\">Versione ${esc(v)}${esc(su)}.</p>",
-"    ${!da14 ? `<div class=\"alert amb\">${I.alert}<div><p style=\"margin:0\">${nuova ? `C’è la versione ${ULTIMO}. ` : ''}Copialo a mano su Google un’ultima volta: dalla versione 14 il ponte si aggiorna da qui.</p></div></div>`",
-"      : nuova ? `<div class=\"alert amb\">${I.alert}<div><p style=\"margin:0\">C’è la versione ${ULTIMO}: aggiornalo da qui, senza copiarlo su Google.</p></div></div>` : ''}",
+"    <p class=\"ver\"><b>Versione ${esc(v)}</b>${da14 ? `<span class=\"chip ${nuova ? 'amb' : 'okk'}\">${nuova ? `C’è la ${esc(ULTIMO)}` : 'Aggiornato'}</span>` : ''}</p>",
+"    ${sotto ? `<p class=\"spieg\">${esc(sotto)}</p>` : ''}",
+"    ${da14 ? '<p class=\"spieg\">Non serve ricopiare niente su Google: le versioni nuove arrivano con il tasto qui sotto. Se un giorno servirà, te lo dice la console.</p>' : ''}",
+"    ${!da14 ? `<div class=\"alert amb\">${I.alert}<div><p style=\"margin:0\">${nuova ? `C’è la versione ${ULTIMO}. ` : ''}Copialo a mano su Google un’ultima volta: dalla versione 14 il ponte si aggiorna da qui.</p></div></div>` : ''}",
 "    ${ag && ag.rotto ? `<div class=\"alert amb\">${I.alert}<div><p style=\"margin:0\">La versione ${esc(ag.v)} non è partita (${esc(ag.rotto)}): risponde la ${esc(v)}.</p></div></div>` : ''}",
 "    ${da14 ? `<button type=\"button\" class=\"btn${nuova ? ' pri' : ''} w\" data-act=\"aggiorna-ponte\">${nuova ? `Aggiorna alla versione ${ULTIMO}` : 'Controlla se c’è una versione nuova'}</button>` : ''}</section>`;",
 "}",
@@ -2986,7 +3064,7 @@ var PANNELLO = [
 "// i dispositivi con l'app della console: ognuno si collega con un codice e si scollega da qui",
 "function cardApp() {",
 "  const ds = ST.dispositivi || [], c = APP ? coll() : null, qui = c ? c.disp : '';",
-"  const link = ST.app ? `<a href=\"${esc(ST.app)}\" target=\"_blank\" rel=\"noopener\">${esc(ST.app.replace(/^https?:\\/{2}/, '').replace(/\\/$/, ''))}</a>` : 'l’indirizzo dell’app';",
+"  const u = indirizzoApp(), link = u ? `<a href=\"${esc(u)}\" target=\"_blank\" rel=\"noopener\">${esc(nomeIndirizzo(u))}</a>` : 'l’indirizzo dell’app';",
 "  const righe = ds.map(d => `<div class=\"row ro disp\"><span class=\"m\"><b>${esc(d.nome)}${d.id === qui ? ' (questo)' : ''}</b><span>Collegato ${esc(quando(d.creato))}${d.visto && d.visto - d.creato > 60000 ? ` · ultimo uso ${esc(quando(d.visto))}` : ''}</span></span>",
 "      <span class=\"s\"><button type=\"button\" class=\"btn sm\" data-act=\"scollega-disp\" data-id=\"${esc(d.id)}\">Scollega</button></span></div>`).join('');",
 "  return `<section class=\"card\" id=\"cfg-app\"><h3>App sul telefono</h3>",
@@ -3042,7 +3120,7 @@ var PANNELLO = [
 "    const ind = APP ? (coll() || {}).url || '' : ST.imp.indirizzo;",
 "    if (s.fatto) return {titolo: 'Collega un dispositivo', corpo: `<div class=\"ok-banner\">${I.check}<span>Collegato: <b>${esc(s.fatto)}</b>. Da adesso usa la console.</span></div>`,",
 "      piede: '<button type=\"button\" class=\"btn pri\" data-act=\"abbina-fatto\">Fatto</button>'};",
-"    const link = ind ? linkAbbina(s.codice, ind) : '', sito = ST.app ? String(ST.app).replace(/^https?:\\/{2}/, '').replace(/\\/$/, '') : '';",
+"    const link = ind ? linkAbbina(s.codice, ind) : '', dove = indirizzoApp(), sito = dove ? nomeIndirizzo(dove) : '';",
 "    return {titolo: 'Collega un dispositivo',",
 "      corpo: `${link ? `<div class=\"qr-box\"><div class=\"qr\" id=\"ab-qr\">${QR.svg(link, {titolo: 'QR per collegare un dispositivo'})}</div>",
 "          <p class=\"qr-testo\">Nell’app sul telefono o sull’iPad premi <b>Inquadra il QR</b> e inquadra questo.</p></div>",
@@ -3051,7 +3129,7 @@ var PANNELLO = [
 "        <p class=\"hint\" style=\"text-align:center\">Vale ${esc(s.minuti)} minuti, una volta sola: scade alle ${esc(ora2(s.scade))}.</p>",
 "        ${ind ? `<div class=\"kv\"><span>Indirizzo del ponte, se scrivi il codice a mano la prima volta</span><div class=\"val\"><span class=\"url\">${esc(ind)}</span><button type=\"button\" class=\"btn icon\" data-act=\"copia\" data-v=\"${esc(ind)}\" aria-label=\"Copia l’indirizzo\">${I.copy}</button></div></div>`",
 "          : '<p class=\"hint\">Per il QR serve l’indirizzo del ponte: è quello di questa pagina, che finisce con /exec. Salvalo in «Indirizzo del servizio» e qui comparirà il QR.</p>'}",
-"        ${sito ? `<p class=\"hint\">L’app non c’è ancora? Si apre da <a href=\"${esc(ST.app)}\" target=\"_blank\" rel=\"noopener\">${esc(sito)}</a>: su iPhone e iPad in Safari, poi Condividi → «Aggiungi alla schermata Home».</p>` : ''}`,",
+"        ${sito ? `<p class=\"hint\">L’app non c’è ancora? Si apre da <a href=\"${esc(dove)}\" target=\"_blank\" rel=\"noopener\">${esc(sito)}</a>: su iPhone e iPad in Safari, poi Condividi → «Aggiungi alla schermata Home».</p>` : ''}`,",
 "      piede: '<button type=\"button\" class=\"btn pri\" data-act=\"abbina-fatto\">Fatto</button>'};",
 "  },",
 "  chiave: () => ({titolo: 'Chiave API di Claude',",
@@ -3072,6 +3150,7 @@ var PANNELLO = [
 "    corpo: `${ks.length > 1 ? `<div class=\"fld\"><span>App</span><div class=\"seg\" data-seg=\"prodotto\" role=\"group\">${ks.map(k => `<button type=\"button\" data-act=\"seg-app\" data-v=\"${esc(k)}\" aria-pressed=\"${k === pk}\">${esc(appDi(k).nome)}</button>`).join('')}</div><input type=\"hidden\" data-k=\"prodotto\" value=\"${esc(pk)}\"></div>",
 "      ${A.cosa ? `<p class=\"hint\" style=\"margin-top:-6px\">${esc(A.cosa)}.</p>` : ''}` : ''}",
 "      <label class=\"fld\"><span>${esc(A.nomeCampo)}</span><input type=\"text\" data-k=\"nome\" maxlength=\"80\" autocomplete=\"off\" placeholder=\"${esc(A.esempio)}\"></label>",
+"      <label class=\"fld\"><span>Email (facoltativa)</span><input type=\"email\" data-k=\"email\" maxlength=\"120\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"Per mandare codice e indirizzo\"></label>",
 "      <div class=\"fld\"><span>Abbonamento</span>${seg('piano', {'': 'Nessuno', mensile: 'Mensile', trimestrale: 'Trimestr.', annuale: 'Annuale'}, UI.bozza.piano != null ? UI.bozza.piano : 'mensile')}</div>",
 "      ${conAss(pk) ? `<div class=\"fld\"><span>Assistente</span>${seg('assistente', {no: 'Solo gestionale', si: 'Con assistente'}, UI.bozza.assistente || 'no')}</div>",
 "      <p class=\"hint\" style=\"margin-top:-6px\">${bf ? 'Con l’assistente Claude gestisce l’app parlando: cerca nei dati, registra e modifica con la conferma del bar. Senza, Claude legge etichette e fatture e risponde nella chat Aiuto su come si usa l’app.'",
@@ -3191,7 +3270,8 @@ var PANNELLO = [
 "  return `<section class=\"card conn\">",
 "      <div class=\"kv\"><span>${esc(A.codice)}</span><div class=\"val\"><b class=\"code\">${esc(b.codice)}</b><button type=\"button\" class=\"btn icon\" data-act=\"copia\" data-v=\"${esc(b.codice)}\" aria-label=\"Copia il codice\">${I.copy}</button></div></div>",
 "      ${ind ? `<div class=\"kv\"><span>Indirizzo del servizio</span><div class=\"val\"><span class=\"url\">${esc(ind)}</span><button type=\"button\" class=\"btn icon\" data-act=\"copia\" data-v=\"${esc(ind)}\" aria-label=\"Copia l’indirizzo\">${I.copy}</button></div></div>",
-"        <div class=\"acts\"><a class=\"btn pri\" href=\"${esc(wa)}\" target=\"_blank\" rel=\"noopener\">${I.chat}WhatsApp</a><button type=\"button\" class=\"btn\" data-act=\"copia-msg\">${I.copy}Copia il messaggio</button></div>`",
+"        <div class=\"acts\"><a class=\"btn pri\" href=\"${esc(wa)}\" target=\"_blank\" rel=\"noopener\">${I.chat}WhatsApp</a><button type=\"button\" class=\"btn\" data-act=\"chiedi\" data-v=\"email\">${I.mail}Manda per email</button><button type=\"button\" class=\"btn\" data-act=\"copia-msg\">${I.copy}Copia il messaggio</button></div>",
+"        ${b.mail ? `<p class=\"hint mandata\">${I.mail}<span>Email mandata a ${esc(b.mail.a)}, ${esc(quando(b.mail.t))}.</span></p>` : ''}${cf === 'email' ? confEmail(b) : ''}`",
 "      : `<p class=\"muted\">Per mandarli ${esc(A.al)} serve anche l’indirizzo del servizio.</p><button type=\"button\" class=\"btn pri w\" data-act=\"indirizzo\">Incolla l’indirizzo</button>`}",
 "      <p class=\"hint\" style=\"margin:12px 0 0\">In ${esc(A.nome)}: ${esc(A.dove)}. ${esc(v)}.</p></section>",
 "    <section class=\"card\" id=\"ana\"><h3>Anagrafica</h3>",
@@ -3210,6 +3290,23 @@ var PANNELLO = [
 "    <section class=\"card\"><h3>Codice e cliente</h3>",
 "      <div class=\"acts\"><button type=\"button\" class=\"btn\" data-act=\"chiedi\" data-v=\"codice\">Nuovo codice</button><button type=\"button\" class=\"btn dan\" data-act=\"chiedi\" data-v=\"elimina\">Elimina</button></div>",
 "      ${confBox}</section>`;",
+"}",
+"const PONTE_EMAIL = 19;   // dal ponte 19 il ponte manda ai clienti l'email di attivazione",
+"function confEmail(b) {   // prima dell'email al cliente: a chi va e da quale account parte; se manca, l'email si scrive qui",
+"  const A = appB(b), annulla = '<button type=\"button\" class=\"btn\" data-act=\"annulla\">Annulla</button>';",
+"  if ((+ST.versione || 0) < PONTE_EMAIL) {",
+"    const da14 = 'installata' in ST;",
+"    return `<div class=\"conf\"><p><b>Per mandare l’email serve il ponte ${PONTE_EMAIL}.</b> ${da14 ? 'Si aggiorna da qui, senza copiarlo su Google.' : 'Copialo a mano su Google un’ultima volta: dalla versione 14 si aggiorna da qui.'}</p>",
+"      <div class=\"acts\">${annulla}${da14 ? '<button type=\"button\" class=\"btn pri\" data-act=\"aggiorna-ponte\">Aggiorna il ponte</button>' : ''}</div></div>`;",
+"  }",
+"  const da = `Parte da ${esc(ST.account)}, a nome di Cosmos Technology.`;",
+"  if (!b.email) return `<div class=\"conf\"><p><b>Manca l’email ${esc(A.di)}.</b> Scrivila qui: la salvo nell’anagrafica e mando codice e indirizzo. ${da}</p>",
+"      <label class=\"fld\"><span>Email ${esc(A.di)}</span><input type=\"email\" data-k=\"ml.email\" maxlength=\"120\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"nome@esempio.it\"></label>",
+"      <p class=\"err\" id=\"ml-err\" role=\"alert\"></p>",
+"      <div class=\"acts\">${annulla}<button type=\"button\" class=\"btn pri\" data-act=\"manda-email\">Salva e manda</button></div></div>`;",
+"  return `<div class=\"conf\"><p><b>Mandare codice e indirizzo a ${esc(b.email)}?</b> ${da}</p>",
+"      <p class=\"err\" id=\"ml-err\" role=\"alert\"></p>",
+"      <div class=\"acts\">${annulla}<button type=\"button\" class=\"btn pri\" data-act=\"manda-email\">Manda</button></div></div>`;",
 "}",
 "function subClaude(b) {",
 "  if (!diApp(b, 'baristaflow')) return `<section class=\"card\" id=\"ass-bar\">${assBar(b)}</section>`;   // le altre app: solo l'assistente",
@@ -3337,7 +3434,12 @@ var PANNELLO = [
 "  sub: el => { UI.sub = el.dataset.v; UI.form = null; UI.conferma = null; renderSheet(); $('#sheet .sh-body').scrollTop = 0; if (UI.sub === 'claude') caricaLetture(UI.sheet.codice); },",
 "  chiudi: () => chiudi(),",
 "  annulla: () => { UI.conferma = null; renderSheet(); },",
-"  chiedi: el => { UI.conferma = el.dataset.v; renderSheet(); const c = $('#sheet .conf'); if (c) c.scrollIntoView({block: 'nearest', behavior: 'smooth'}); },",
+"  chiedi: el => {",
+"    UI.conferma = el.dataset.v; renderSheet();",
+"    const c = $('#sheet .conf'); if (!c) return;",
+"    c.scrollIntoView({block: 'nearest', behavior: 'smooth'});",
+"    const f = c.querySelector('input'); if (f) f.focus({preventScroll: true});   // l'email che manca: si scrive subito",
+"  },",
 "  seg: el => {   // un segmento dentro un modulo: il valore va nel campo nascosto accanto",
 "    const box = el.parentNode, k = box.dataset.seg, inp = box.parentNode.querySelector(`input[data-k=\"${k}\"]`);",
 "    for (const x of box.children) x.setAttribute('aria-pressed', x === el);",
@@ -3433,6 +3535,13 @@ var PANNELLO = [
 "  },",
 "  copia: async el => toast(await copia(el.dataset.v) ? 'Copiato.' : 'Non riesco a copiare: tieni premuto sul testo per selezionarlo.'),",
 "  'copia-msg': async () => toast(await copia(messaggio(cliente())) ? 'Messaggio copiato: incollalo dove vuoi.' : 'Non riesco a copiare: usa WhatsApp o copia codice e indirizzo uno alla volta.'),",
+"  'manda-email': async el => {   // il ponte manda codice e indirizzo all'email del cliente; quella scritta nella conferma va prima nell'anagrafica",
+"    const b = cliente(), inp = $('#sheet [data-k=\"ml.email\"]'), email = inp ? inp.value.trim() : '';",
+"    if (inp && !email) { $('#ml-err').textContent = `Scrivi l’email ${appB(b).di}.`; inp.focus(); return; }",
+"    const r = await fai(el, 'email-attivazione', email ? {codice: b.codice, email} : {codice: b.codice}, $('#ml-err'));",
+"    if (r && (r.ok || r.stato)) svuota('ml');   // l'email scritta è nell'anagrafica, anche se Google non l'ha mandata",
+"    if (r && r.ok) { UI.conferma = null; renderSheet(); toast(`Email mandata a ${r.a}.`); }",
+"  },",
 "  impegno: el => { UI.imp.impegno = el.dataset.v; for (const x of el.parentNode.children) x.setAttribute('aria-pressed', x === el); },",
 "  'salva-imp': async el => {",
 "    const r = await fai(el, 'impostazioni', {...valori($('#cfg'), 'cl'), impegno: UI.imp.impegno}, $('#cfg-err'));",
@@ -3476,7 +3585,7 @@ var PANNELLO = [
 "  if (e.key === 'Escape' && SCAN.stream) { fermaScanner(); return; }",
 "  if (e.key === 'Escape' && UI.sheet) chiudi();",
 "  if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])')) {   // Invio in un campo: come il pulsante principale del suo modulo",
-"    const box = e.target.closest('.modulo, .card, #sheet .sh-body') || document;",
+"    const box = e.target.closest('.conf, .modulo, .card, #sheet .sh-body') || document;   // .conf: l'email da scrivere nella conferma",
 "    const b = (e.target.closest('#sheet') && !e.target.closest('.modulo, .card') && $('#sheet .sh-foot .btn.pri')) || box.querySelector('.btn.pri');",
 "    if (b) { e.preventDefault(); b.click(); }",
 "  }",
