@@ -23,8 +23,8 @@ function assSistema() {
   const dopo = (n, cosa) => +n > 0 ? `${cosa} dopo ${n} giorni di ritardo` : `mai ${cosa} da solo`;
   return [
     `Oggi è ${g} (${ST.oggi}). La console è collegata al ponte dell’account Google ${ST.account}, versione ${ST.versione}.`,
-    'Le app: Barista Flow, per i bar (codici BF-…), e Atlas, per le imprese edili (codici AT-…). Ogni cliente ha la sua app e il suo codice vale solo lì. Per attivare l’app il cliente scrive l’indirizzo del servizio e il suo codice; con l’email di attivazione li riceve, con il link dell’app.',
-    `L’abbonamento: piano mensile, trimestrale, semestrale o annuale, con il canone; si paga in anticipo, e ogni pagamento registrato copre il cliente fino a una data. Fasi: in regola; in scadenza (promemoria ${+c.preavviso > 0 ? c.preavviso + ' giorni prima' : 'spento'}); in ritardo; limitato (${dopo(c.limitaDopo, 'limitato')}: in Barista Flow niente lettura con Claude, in Atlas l’avviso rosso); sospeso (${dopo(c.sospendiDopo, 'in sola lettura')}: l’app in sola lettura, i dati restano). Il servizio si può fissare a mano (attivo, limitato o sospeso); «automatico» segue l’abbonamento. «Da seguire»: in scadenza, in ritardo, limitato o sospeso. Con l’assistente nel piano il cliente ha l’assistente nella sua app; senza, la chat Aiuto.`,
+    'Le app: Hestia, per i bar (codici BF-…), e Atlas, per le imprese edili (codici AT-…). Ogni cliente ha la sua app e il suo codice vale solo lì. Per attivare l’app il cliente scrive l’indirizzo del servizio e il suo codice; con l’email di attivazione li riceve, con il link dell’app.',
+    `L’abbonamento: piano mensile, trimestrale, semestrale o annuale, con il canone; si paga in anticipo, e ogni pagamento registrato copre il cliente fino a una data. Fasi: in regola; in scadenza (promemoria ${+c.preavviso > 0 ? c.preavviso + ' giorni prima' : 'spento'}); in ritardo; limitato (${dopo(c.limitaDopo, 'limitato')}: in Hestia niente lettura con Claude, in Atlas l’avviso rosso); sospeso (${dopo(c.sospendiDopo, 'in sola lettura')}: l’app in sola lettura, i dati restano). Il servizio si può fissare a mano (attivo, limitato o sospeso); «automatico» segue l’abbonamento. «Da seguire»: in scadenza, in ritardo, limitato o sospeso. Con l’assistente nel piano il cliente ha l’assistente nella sua app; senza, la chat Aiuto.`,
     'Gli importi in euro si scrivono all’italiana (39,90 €); i costi di Claude sono in dollari. Le date per esteso (14 dicembre 2026); negli strumenti AAAA-MM-GG.',
     'Come lavori: trova i clienti con cerca_clienti o cliente (nome, parte del nome o codice); se ne corrispondono più di uno, chiedi quale. Gli strumenti che cambiano qualcosa preparano un riepilogo che il titolare vede nella chat e conferma: non ripeterlo, di’ in una frase cosa hai preparato e chiudi con «Confermi?». Prepara solo quello che chiede, e se manca un dato che non puoi ricavare (l’importo di un intervento, il testo di un avviso, a chi va) chiedilo prima. Per un pagamento senza importo né periodo la console propone il canone e il periodo che copre, come la scheda del cliente. Dopo le conferme la console ti scrive [Console] con l’esito. Per mostrare una schermata usa apri.',
   ].join('\n\n');
@@ -35,7 +35,7 @@ const aT = d => ({type: 'string', description: d}), aN = d => ({type: 'number', 
 const aD = d => ({type: 'string', description: `${d}: data AAAA-MM-GG`});
 const aE = (valori, d) => ({type: 'string', enum: valori, ...(d ? {description: d} : {})});
 const A_CLIENTE = aT('Il cliente: il nome, una parte del nome o il codice (BF-… o AT-…)');
-const A_APP = aE(['baristaflow', 'atlas'], 'baristaflow: Barista Flow (i bar); atlas: Atlas (le imprese edili)');
+const A_APP = aE(['baristaflow', 'atlas'], 'baristaflow: Hestia (i bar); atlas: Atlas (le imprese edili)');
 const A_PIANO = aE(['mensile', 'trimestrale', 'semestrale', 'annuale', 'nessuno'], 'nessuno: senza abbonamento');
 const aS = (name, description, properties = {}, required = []) => ({name, description, input_schema: {type: 'object', properties, required}});
 const A_ANAG = {email: aT('Email'), telefono: aT('Telefono'), referente: aT('Referente'), ragione_sociale: aT('Ragione sociale'), partita_iva: aT('Partita IVA o codice fiscale'), indirizzo: aT('Indirizzo'), note: aT('Note')};
@@ -237,7 +237,7 @@ const ASS_FARE = {
 
   nuovo_cliente: (x, v) => {
     const app = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : '', nome = String(x.nome || '').trim();
-    if (!app) return {errore: 'Manca l’app: Barista Flow o Atlas?'};
+    if (!app) return {errore: 'Manca l’app: Hestia o Atlas?'};
     if (!nome) return {errore: 'Manca il nome.'};
     const piano = x.piano === 'nessuno' ? '' : PIANI[x.piano] ? x.piano : x.canone ? 'mensile' : '';
     if (piano && !(+x.canone > 0)) return {errore: 'Con un abbonamento serve il canone: chiedilo.'};
@@ -394,7 +394,7 @@ const ASS_FARE = {
   apri: (x, v) => {
     const s = x.schermata;
     if (s === 'cliente') { const t = trovaCliente(x.cliente); if (t.no) return clienteNo(t, x.cliente); v.apri = {cliente: t.b.codice, scheda: x.scheda}; return {aperta: `la scheda di ${t.b.nome}`}; }
-    if (s === 'app') { const k = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : ''; if (!k) return {errore: 'Quale app: Barista Flow o Atlas?'}; v.apri = {app: k}; return {aperta: appDi(k).nome}; }
+    if (s === 'app') { const k = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : ''; if (!k) return {errore: 'Quale app: Hestia o Atlas?'}; v.apri = {app: k}; return {aperta: appDi(k).nome}; }
     const tab = {clienti: 'clienti', incassi: 'incassi', claude: 'letture', avvisi: 'avvisi', impostazioni: 'impostazioni'}[s];
     if (!tab) return {errore: 'Questa schermata non c’è.'};
     v.apri = {tab, sezione: s === 'impostazioni' && SEZ_IMP.some(([k]) => k === x.sezione) ? x.sezione : ''};

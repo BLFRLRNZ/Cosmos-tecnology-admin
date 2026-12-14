@@ -58,13 +58,13 @@ check(a && a.v === V + 1 && /^[0-9a-f]{64}$/.test(a.sha) && sh && sh.nascosto ==
       `nel foglio «Aggiornamento del ponte», nascosto, a pezzi con la «x» davanti (${sh && sh.rows.length} pezzi)`);
 r = pan('ciao');
 check(r.ok && r.ciao === `sono la ${V + 1}` && r.installata === V, `il pannello adesso lo fa la ${V + 1} (${JSON.stringify(r)})`);
-check(getPubblico().pagina === true && /Barista Flow/.test(getPubblico().html), 'la pagina del pannello per il proprietario: dalla nuova');
+check(getPubblico().pagina === true && /Hestia/.test(getPubblico().html), 'la pagina del pannello per il proprietario: dalla nuova');
 st = pan('stato').stato;
 check(st.versione === V + 1 && st.installata === V && st.aggiornamento && st.aggiornamento.v === V + 1, 'lo stato: versione nuova, installata quella di prima');
 esegui(); s.riepilogoGiornaliero();
 check(s.props.get('RIEPILOGO_DA') === String(V + 1), 'il riepilogo del mattino lo fa la nuova');
 esegui(); s.apriPannello();
-check(F.mostrata && /Barista Flow/.test(F.mostrata.html || ''), 'il menu del foglio apre il pannello della nuova');
+check(F.mostrata && /Hestia/.test(F.mostrata.html || ''), 'il menu del foglio apre il pannello della nuova');
 check(s.VERSIONE === V, 'le variabili dell’installata restano sue');
 check(pan('aggiorna-ponte').gia === true, 'riaggiornare con la stessa: niente');
 

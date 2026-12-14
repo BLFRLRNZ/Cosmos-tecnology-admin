@@ -1,4 +1,4 @@
-// Ambiente Google finto per eseguire lo script di Barista Flow fuori da Google:
+// Ambiente Google finto per eseguire lo script di Hestia fuori da Google:
 // Gmail, Drive, proprietà dello script, lucchetto, attivatori, UrlFetchApp e Utilities (con la crittografia di Node).
 const vm = require('vm'), crypto = require('crypto');
 

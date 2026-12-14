@@ -27,8 +27,8 @@ setTimeout(function () {
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cosmos</title>
-<meta name="description" content="Cosmos, la console delle app di Cosmos Technology: i clienti di Barista Flow e di Atlas, abbonamenti, incassi, Claude e avvisi.">
-<meta name="barista-admin-versione" content="eb8c5c3fa8a9">
+<meta name="description" content="Cosmos, la console delle app di Cosmos Technology: i clienti di Hestia e di Atlas, abbonamenti, incassi, Claude e avvisi.">
+<meta name="barista-admin-versione" content="fe39f62e4664">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone/icon-180.png">
@@ -1070,8 +1070,8 @@ function assSistema() {
   const dopo = (n, cosa) => +n > 0 ? `${cosa} dopo ${n} giorni di ritardo` : `mai ${cosa} da solo`;
   return [
     `Oggi è ${g} (${ST.oggi}). La console è collegata al ponte dell’account Google ${ST.account}, versione ${ST.versione}.`,
-    'Le app: Barista Flow, per i bar (codici BF-…), e Atlas, per le imprese edili (codici AT-…). Ogni cliente ha la sua app e il suo codice vale solo lì. Per attivare l’app il cliente scrive l’indirizzo del servizio e il suo codice; con l’email di attivazione li riceve, con il link dell’app.',
-    `L’abbonamento: piano mensile, trimestrale, semestrale o annuale, con il canone; si paga in anticipo, e ogni pagamento registrato copre il cliente fino a una data. Fasi: in regola; in scadenza (promemoria ${+c.preavviso > 0 ? c.preavviso + ' giorni prima' : 'spento'}); in ritardo; limitato (${dopo(c.limitaDopo, 'limitato')}: in Barista Flow niente lettura con Claude, in Atlas l’avviso rosso); sospeso (${dopo(c.sospendiDopo, 'in sola lettura')}: l’app in sola lettura, i dati restano). Il servizio si può fissare a mano (attivo, limitato o sospeso); «automatico» segue l’abbonamento. «Da seguire»: in scadenza, in ritardo, limitato o sospeso. Con l’assistente nel piano il cliente ha l’assistente nella sua app; senza, la chat Aiuto.`,
+    'Le app: Hestia, per i bar (codici BF-…), e Atlas, per le imprese edili (codici AT-…). Ogni cliente ha la sua app e il suo codice vale solo lì. Per attivare l’app il cliente scrive l’indirizzo del servizio e il suo codice; con l’email di attivazione li riceve, con il link dell’app.',
+    `L’abbonamento: piano mensile, trimestrale, semestrale o annuale, con il canone; si paga in anticipo, e ogni pagamento registrato copre il cliente fino a una data. Fasi: in regola; in scadenza (promemoria ${+c.preavviso > 0 ? c.preavviso + ' giorni prima' : 'spento'}); in ritardo; limitato (${dopo(c.limitaDopo, 'limitato')}: in Hestia niente lettura con Claude, in Atlas l’avviso rosso); sospeso (${dopo(c.sospendiDopo, 'in sola lettura')}: l’app in sola lettura, i dati restano). Il servizio si può fissare a mano (attivo, limitato o sospeso); «automatico» segue l’abbonamento. «Da seguire»: in scadenza, in ritardo, limitato o sospeso. Con l’assistente nel piano il cliente ha l’assistente nella sua app; senza, la chat Aiuto.`,
     'Gli importi in euro si scrivono all’italiana (39,90 €); i costi di Claude sono in dollari. Le date per esteso (14 dicembre 2026); negli strumenti AAAA-MM-GG.',
     'Come lavori: trova i clienti con cerca_clienti o cliente (nome, parte del nome o codice); se ne corrispondono più di uno, chiedi quale. Gli strumenti che cambiano qualcosa preparano un riepilogo che il titolare vede nella chat e conferma: non ripeterlo, di’ in una frase cosa hai preparato e chiudi con «Confermi?». Prepara solo quello che chiede, e se manca un dato che non puoi ricavare (l’importo di un intervento, il testo di un avviso, a chi va) chiedilo prima. Per un pagamento senza importo né periodo la console propone il canone e il periodo che copre, come la scheda del cliente. Dopo le conferme la console ti scrive [Console] con l’esito. Per mostrare una schermata usa apri.',
   ].join('\n\n');
@@ -1082,7 +1082,7 @@ const aT = d => ({type: 'string', description: d}), aN = d => ({type: 'number', 
 const aD = d => ({type: 'string', description: `${d}: data AAAA-MM-GG`});
 const aE = (valori, d) => ({type: 'string', enum: valori, ...(d ? {description: d} : {})});
 const A_CLIENTE = aT('Il cliente: il nome, una parte del nome o il codice (BF-… o AT-…)');
-const A_APP = aE(['baristaflow', 'atlas'], 'baristaflow: Barista Flow (i bar); atlas: Atlas (le imprese edili)');
+const A_APP = aE(['baristaflow', 'atlas'], 'baristaflow: Hestia (i bar); atlas: Atlas (le imprese edili)');
 const A_PIANO = aE(['mensile', 'trimestrale', 'semestrale', 'annuale', 'nessuno'], 'nessuno: senza abbonamento');
 const aS = (name, description, properties = {}, required = []) => ({name, description, input_schema: {type: 'object', properties, required}});
 const A_ANAG = {email: aT('Email'), telefono: aT('Telefono'), referente: aT('Referente'), ragione_sociale: aT('Ragione sociale'), partita_iva: aT('Partita IVA o codice fiscale'), indirizzo: aT('Indirizzo'), note: aT('Note')};
@@ -1284,7 +1284,7 @@ const ASS_FARE = {
 
   nuovo_cliente: (x, v) => {
     const app = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : '', nome = String(x.nome || '').trim();
-    if (!app) return {errore: 'Manca l’app: Barista Flow o Atlas?'};
+    if (!app) return {errore: 'Manca l’app: Hestia o Atlas?'};
     if (!nome) return {errore: 'Manca il nome.'};
     const piano = x.piano === 'nessuno' ? '' : PIANI[x.piano] ? x.piano : x.canone ? 'mensile' : '';
     if (piano && !(+x.canone > 0)) return {errore: 'Con un abbonamento serve il canone: chiedilo.'};
@@ -1441,7 +1441,7 @@ const ASS_FARE = {
   apri: (x, v) => {
     const s = x.schermata;
     if (s === 'cliente') { const t = trovaCliente(x.cliente); if (t.no) return clienteNo(t, x.cliente); v.apri = {cliente: t.b.codice, scheda: x.scheda}; return {aperta: `la scheda di ${t.b.nome}`}; }
-    if (s === 'app') { const k = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : ''; if (!k) return {errore: 'Quale app: Barista Flow o Atlas?'}; v.apri = {app: k}; return {aperta: appDi(k).nome}; }
+    if (s === 'app') { const k = x.app === 'atlas' || x.app === 'baristaflow' ? x.app : ''; if (!k) return {errore: 'Quale app: Hestia o Atlas?'}; v.apri = {app: k}; return {aperta: appDi(k).nome}; }
     const tab = {clienti: 'clienti', incassi: 'incassi', claude: 'letture', avvisi: 'avvisi', impostazioni: 'impostazioni'}[s];
     if (!tab) return {errore: 'Questa schermata non c’è.'};
     v.apri = {tab, sezione: s === 'impostazioni' && SEZ_IMP.some(([k]) => k === x.sezione) ? x.sezione : ''};
@@ -1828,7 +1828,7 @@ function vcParla(t) {
    le virgolette di un attributo, e nelle regex le due barre si scrivono \/{2}. La prova è test/check_pagina_google.js. */
 window.__parte = 1;   // per il guardiano: lo script è partito
 let ST = null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte
-const ULTIMO = 20;   // l'ultima versione del ponte pubblicata con questa console
+const ULTIMO = 21;   // l'ultima versione del ponte pubblicata con questa console
 const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)
 const UI = {tab: 'app', sez: '', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};
 
@@ -1901,19 +1901,19 @@ const I = {
 /* le app della linea Cosmos: il ponte conosce le chiavi (colonna «App» del foglio «Bar»), qui il marchio, dove si apre e
    come si chiamano i suoi clienti. Un'app nuova si aggiunge qui e in PRODOTTI del ponte. */
 const MARCHIO = {
-  baristaflow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.1 9.6l.55 4.3a4.3 4.3 0 0 0 4.27 3.8h1.16a4.3 4.3 0 0 0 4.27-3.8l.55-4.3M16.6 11.1h.9a1.85 1.85 0 0 1 0 3.7h-1.45M4.6 19.8c2.6.85 11.2.85 13.8 0M6.1 9.6h10.8M10 3.6c.95.85-.95 1.85 0 2.75M13 3.6c.95.85-.95 1.85 0 2.75"/></svg>',
+  baristaflow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.8c-1.48 0 -2.53 -1.1 -2.53 -2.53 0 -1.48 1.1 -2.36 1.73 -3.5 .17 .68 .55 1.1 1.01 1.31 .08 -1.1 .38 -2.07 .21 -2.87 1.39 1.01 2.11 2.62 2.11 4.26 0 1.98 -1.06 3.34 -2.53 3.34z"/><path d="M6.5 21V12M17.5 21V12M6.5 16.5h11"/></svg>',   // Hestia: la H con la fiamma
   atlas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.2" r="3.2"/><path d="M4.5 20.5 12 10l7.5 10.5M8 15.6h8"/></svg>',
   altra: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/></svg>'
 };
 const APPS = {
-  baristaflow: {nome: 'Barista Flow', sito: 'https://blfrlrnz.github.io/BaristaFlow/', cosa: 'Il gestionale del bar: magazzino, produzione, lotti, HACCP',
+  baristaflow: {nome: 'Hestia', sito: 'https://blfrlrnz.github.io/BaristaFlow/', cosa: 'Il gestionale del bar: magazzino, produzione, lotti, HACCP',
     uno: 'bar', al: 'al bar', di: 'del bar', dal: 'dal bar', tutti: 'Tutti i bar', nomeCampo: 'Nome del bar', esempio: 'Es. Bar Centrale', codice: 'Codice del bar',
     dove: 'Impostazioni → Servizio e collegamenti → Attiva il servizio', limitato: 'niente lettura con Claude né fatture dalla posta'},
   atlas: {nome: 'Atlas', sito: 'https://blfrlrnz.github.io/Atlas/', cosa: 'Il magazzino materiali dell’impresa edile: magazzino, officine e cantieri',
     uno: 'impresa', al: 'all’impresa', di: 'dell’impresa', dal: 'dall’impresa', tutti: 'Tutte le imprese', nomeCampo: 'Nome dell’impresa', esempio: 'Es. Edilizia Rossi', codice: 'Codice dell’impresa',
     dove: 'Impostazioni → Servizio → Attiva il servizio', limitato: 'l’app funziona, con l’avviso rosso in Oggi'}
 };
-const chiaviApp = () => Object.keys(ST && ST.prodotti ? ST.prodotti : {baristaflow: 1});   // le app che il ponte conosce: uno di prima della 17 solo Barista Flow
+const chiaviApp = () => Object.keys(ST && ST.prodotti ? ST.prodotti : {baristaflow: 1});   // le app che il ponte conosce: uno di prima della 17 solo Hestia
 const conAss = k => (k || 'baristaflow') === 'baristaflow' || !!(ST && ST.prodotti && ST.prodotti[k] && ST.prodotti[k].assistente);   // l'assistente: i bar, e Atlas dal ponte 18
 function appDi(k) {
   const a = APPS[k], n = (ST && ST.prodotti && ST.prodotti[k] && ST.prodotti[k].nome) || (a && a.nome) || 'App';
@@ -1944,7 +1944,7 @@ const coll = () => { const x = leggiColl(); return x && x.url && x.disp && x.chi
 const salvaColl = x => { try { localStorage.setItem(COLL, JSON.stringify(x)); return true; } catch (e) { return false; } };
 const dimentica = () => { const x = leggiColl(); salvaColl(x && x.url ? {url: x.url} : null); };   // l'indirizzo resta, per ricollegarsi
 const gestito = m => Object.assign(new Error(m), {gestito: true});   // già spiegato a schermo: niente messaggio in più
-async function alPonte(url, corpo) {   // una richiesta all'app web del ponte, come fanno i Barista Flow dei bar
+async function alPonte(url, corpo) {   // una richiesta all'app web del ponte, come fanno le app Hestia dei bar
   let r;
   try { r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(corpo), redirect: 'follow', cache: 'no-store'}); }
   catch (e) { throw new Error(navigator.onLine === false ? 'Sei senza rete: riprova quando torna.' : 'Il ponte non risponde: controlla la rete e riprova.'); }
@@ -2180,7 +2180,7 @@ function render() {
   if (UI.sheet) renderSheet();
 }
 function avvisiGravi() {
-  if (!ST.chiave.impostata) return ST.bar.some(b => diApp(b, 'baristaflow')) ? `<div class="alert">${I.alert}<div><b>Manca la chiave API</b><p>Senza chiave i bar di Barista Flow non possono leggere le etichette con Claude.</p><button type="button" class="btn sm dan" data-act="chiave">Imposta la chiave</button></div></div>` : '';
+  if (!ST.chiave.impostata) return ST.bar.some(b => diApp(b, 'baristaflow')) ? `<div class="alert">${I.alert}<div><b>Manca la chiave API</b><p>Senza chiave i bar di Hestia non possono leggere le etichette con Claude.</p><button type="button" class="btn sm dan" data-act="chiave">Imposta la chiave</button></div></div>` : '';
   for (const x of [...ST.letture, ...(ST.domande || []), ...(ST.fatture || [])].sort((a, b) => b.t - a.t)) {   // dalla più recente: un errore grave conta solo se dopo non c'è stata una lettura riuscita
     const k = x.esito.split(' · ')[0];
     if (k === 'ok' || k === 'etichetta non leggibile') break;
@@ -2425,7 +2425,7 @@ function sezPonte() {
 function sezAbbonamenti() {
   const c = ST.imp;
   return `<section class="card" id="cfg-abb"><h3>Canoni non pagati</h3>
-      <p class="hint" style="margin-top:0">Valgono per tutte le app. Quando un canone scade senza pagamento, il cliente vede un promemoria; poi il servizio si limita da solo (in Barista Flow niente lettura con Claude né fatture dalla posta, in Atlas l’avviso rosso) e infine l’app va in sola lettura. I dati restano sempre visibili ed esportabili.</p>
+      <p class="hint" style="margin-top:0">Valgono per tutte le app. Quando un canone scade senza pagamento, il cliente vede un promemoria; poi il servizio si limita da solo (in Hestia niente lettura con Claude né fatture dalla posta, in Atlas l’avviso rosso) e infine l’app va in sola lettura. I dati restano sempre visibili ed esportabili.</p>
       <div class="g2"><label class="fld"><span>Promemoria, giorni prima</span><input type="text" inputmode="numeric" data-k="abb.preavviso" value="${esc(c.preavviso)}"></label>
         <label class="fld"><span>Limita dopo, giorni di ritardo</span><input type="text" inputmode="numeric" data-k="abb.limitaDopo" value="${esc(c.limitaDopo)}"></label></div>
       <label class="fld"><span>Sola lettura dopo, giorni di ritardo</span><input type="text" inputmode="numeric" data-k="abb.sospendiDopo" value="${esc(c.sospendiDopo)}"></label>
@@ -2441,7 +2441,7 @@ function sezClaude() {
   return `<section class="card" id="cfg-chiave"><h3>Chiave API</h3>
       ${ST.chiave.impostata ? `<p class="muted">Impostata: finisce con <b style="font-family:var(--mono);color:var(--ink)">…${esc(ST.chiave.fine)}</b>. Resta nelle proprietà dello script.</p>
         <div class="acts"><button type="button" class="btn" data-act="prova">Prova</button><button type="button" class="btn" data-act="chiave">Sostituisci</button></div>`
-      : `<p class="muted">Non ancora impostata: senza, i bar di Barista Flow non possono leggere e gli assistenti non rispondono.</p><button type="button" class="btn pri w" data-act="chiave">Imposta la chiave</button>`}</section>
+      : `<p class="muted">Non ancora impostata: senza, i bar di Hestia non possono leggere e gli assistenti non rispondono.</p><button type="button" class="btn pri w" data-act="chiave">Imposta la chiave</button>`}</section>
     <section class="card" id="cfg-ass"><h3>Assistente di Cosmos</h3>
       <p class="spieg" style="margin-top:0">Con il fumetto in alto chiedi o fai tutto parlando: risponde Claude con questa chiave, e ogni modifica la confermi tu.${ST.console ? ` Questo mese: <b>${num(ST.console.n)}</b> ${ST.console.n === 1 ? 'richiesta' : 'richieste'}, <b>${dollari(ST.console.costo)}</b>, a parte dal costo dei clienti.` : ' Arriva con il ponte 20.'}</p></section>
     <section class="card" id="cfg"><h3>Modello</h3>
@@ -2451,7 +2451,7 @@ function sezClaude() {
       <h3 class="sotto">Ai clienti, ogni mese</h3>
       <label class="fld"><span>Foto per bar, se nella sua scheda non ne scrivi altre</span><input type="text" inputmode="numeric" data-k="cl.tetto" value="${esc(c.tetto)}" placeholder="${esc(p.tetto)}" autocomplete="off"></label>
       <label class="fld"><span>Richieste all’assistente, per i clienti con l’assistente</span><input type="text" inputmode="numeric" data-k="cl.tettoAiuto" value="${esc(c.tettoAiuto ?? '')}" placeholder="${esc(p.tettoAiuto ?? 100)}" autocomplete="off"></label>
-      <p class="hint" style="margin-top:-6px">L’assistente gestisce l’app del cliente parlando, in Barista Flow e in Atlas: legge i dati, prepara registrazioni e modifiche che il cliente conferma con un tocco o con un «sì». 0 lo spegne per tutti.</p>
+      <p class="hint" style="margin-top:-6px">L’assistente gestisce l’app del cliente parlando, in Hestia e in Atlas: legge i dati, prepara registrazioni e modifiche che il cliente conferma con un tocco o con un «sì». 0 lo spegne per tutti.</p>
       <label class="fld"><span>Domande alla chat Aiuto, per i clienti senza assistente</span><input type="text" inputmode="numeric" data-k="cl.tettoSoloAiuto" value="${esc(c.tettoSoloAiuto ?? '')}" placeholder="${esc(p.tettoSoloAiuto ?? 30)}" autocomplete="off"></label>
       <p class="hint" style="margin-top:-6px">La chat Aiuto risponde solo su come si usa l’app, senza vedere i dati del cliente. Ogni domanda finisce nel foglio «Letture» con il suo costo; 0 la spegne.</p>
       <h3 class="sotto">Costo stimato</h3>
@@ -2568,7 +2568,7 @@ const FOGLI = {
   indirizzo: () => ({titolo: 'Indirizzo del servizio',
     corpo: `<p>È l’URL dell’app web del ponte, quello di questa pagina: finisce con <b>/exec</b>. Lo trovi anche nell’editor di Apps Script, in Esegui il deployment → Gestisci deployment.</p>
       <label class="fld"><span>URL dell’app web</span><input type="url" data-k="indirizzo" value="${esc(ST.imp.indirizzo)}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <p class="hint">Va ai clienti insieme al codice: nella loro app (Barista Flow, Atlas) è l’«Indirizzo del servizio».</p>
+      <p class="hint">Va ai clienti insieme al codice: nella loro app (Hestia, Atlas) è l’«Indirizzo del servizio».</p>
       <p class="err" id="ferr" role="alert"></p>`,
     piede: '<button type="button" class="btn pri" data-act="salva-indirizzo">Salva</button>'}),
   nuovo: s => {
@@ -2774,7 +2774,7 @@ function lettureBar(codice) {
 }
 function messaggio(b) {   // il messaggio per attivare l'app del cliente: indirizzo e codice, con dove si scrivono
   const A = appB(b);
-  if (A.k === 'baristaflow') return ['Barista Flow · Attivazione del servizio', 'In Barista Flow apri Impostazioni → Servizio e collegamenti → Attiva il servizio e scrivi:', '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', 'Codice del bar:', b.codice, '', 'Il codice vale solo per il tuo bar: non condividerlo.'].join('\n');
+  if (A.k === 'baristaflow') return ['Hestia · Attivazione del servizio', 'In Hestia apri Impostazioni → Servizio e collegamenti → Attiva il servizio e scrivi:', '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', 'Codice del bar:', b.codice, '', 'Il codice vale solo per il tuo bar: non condividerlo.'].join('\n');
   return [`${A.nome} · Attivazione del servizio`, ...(A.sito ? [`L’app: ${A.sito}`, ''] : []), `In ${A.nome} apri ${A.dove} e scrivi:`, '', 'Indirizzo del servizio:', ST.imp.indirizzo, '', A.codice + ':', b.codice, '', `Il codice vale solo per la tua ${A.uno}: non condividerlo.`].join('\n');
 }
 async function copia(t) {
