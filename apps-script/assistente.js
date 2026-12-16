@@ -84,7 +84,7 @@ const ASS_STRUMENTI = [
   aS('manda_prova_riepilogo', 'Prepara l’invio subito del riepilogo del mattino al titolare, per prova, da confermare.'),
   aS('apri', 'Mostra una schermata della console: la scheda di un cliente, una sezione, o una parte delle impostazioni.', {schermata: aE(['cliente', 'app', 'clienti', 'incassi', 'claude', 'avvisi', 'impostazioni']),
     cliente: A_CLIENTE, scheda: aE(['abbonamento', 'interventi', 'cliente', 'claude'], 'La scheda del cliente da aprire'), app: A_APP,
-    sezione: aE(['ponte', 'abbonamenti', 'claude', 'email', 'telefono', 'aspetto'], 'La sezione delle impostazioni')}, ['schermata']),
+    sezione: aE(['ponte', 'abbonamenti', 'claude', 'email', 'telefono', 'aspetto', 'sviluppo'], 'La sezione delle impostazioni (sviluppo: il codice sviluppatore per provare l’assistente di Atlas)')}, ['schermata']),
 ];
 
 /* --- trovare clienti, pagamenti, interventi, avvisi e dispositivi come li dice il titolare --- */
@@ -163,7 +163,7 @@ const ASS_FARE = {
       incassato_questo_mese: euro(sommaDi(inc, 'importo')), pagamenti_questo_mese: inc.length,
       interventi_da_fatturare: {quanti: daF.length, totale: euro(sommaDi(daF, 'importo'))},
       avvisi_in_corso: ST.avvisi.filter(a => a.dal <= ST.oggi && (!a.al || a.al >= ST.oggi)).length,
-      claude_questo_mese: {foto: tot.foto || 0, domande: tot.domande || 0, fatture: tot.fatture || 0, costo_clienti: dollari(tot.costo || 0), assistente_console: dollari((ST.console && ST.console.costo) || 0)},
+      claude_questo_mese: {foto: tot.foto || 0, domande: tot.domande || 0, fatture: tot.fatture || 0, costo_clienti: dollari(tot.costo || 0), assistente_console: dollari((ST.console && ST.console.costo) || 0), codice_sviluppatore: dollari((ST.sviluppo && ST.sviluppo.uso && ST.sviluppo.uso.costo) || 0)},
       ponte: {versione: ST.versione, da_aggiornare: ULTIMO > (+ST.versione || 0) ? `c’è la ${ULTIMO}` : false}, problemi: assProblemi()};
   },
   cerca_clienti: (x, v) => {
@@ -221,6 +221,7 @@ const ASS_FARE = {
     }
     return {mese: ST.mese, foto: tot.foto || 0, letture: tot.letture || 0, domande_agli_assistenti: tot.domande || 0, fatture_controllate: tot.fatture || 0, costo_clienti: dollari(tot.costo || 0),
       assistente_console: {richieste: (ST.console && ST.console.n) || 0, costo: dollari((ST.console && ST.console.costo) || 0)},
+      codice_sviluppatore: ST.sviluppo ? {richieste: (ST.sviluppo.uso && ST.sviluppo.uso.n) || 0, costo: dollari((ST.sviluppo.uso && ST.sviluppo.uso.costo) || 0)} : 'serve il ponte 22',
       chi_lo_usa_di_piu: ST.bar.filter(b => costo(b) > 0).sort((a, b) => costo(b) - costo(a)).slice(0, 5).map(b => ({nome: b.nome, costo: dollari(costo(b))})),
       ultimi_errori: errori.slice(0, 5).map(l => ({quando: quando(l.t), cliente: l.bar, esito: l.esito}))};
   },
@@ -231,6 +232,7 @@ const ASS_FARE = {
       claude: {chiave_api: ST.chiave.impostata ? `impostata, finisce con ${ST.chiave.fine}` : 'manca', modello: c.modello, impegno: c.impegno, foto_al_mese: c.tetto,
         richieste_assistente_al_mese: c.tettoAiuto, domande_aiuto_al_mese: c.tettoSoloAiuto, prezzo_entrata: c.prezzoEntrata, prezzo_uscita: c.prezzoUscita, margine_sicurezza: c.sicurezza, cambio: c.cambio},
       indirizzo_del_servizio: c.indirizzo ? 'impostato' : 'manca', account_del_ponte: ST.account,
+      codice_sviluppatore: !ST.sviluppo ? 'serve il ponte 22' : ST.sviluppo.codice ? 'attivo: in Atlas fa provare l’assistente con i dati di esempio (Impostazioni → Sviluppatore)' : 'spento',
       ponte: {versione: ST.versione, incollata_su_google: ST.installata, ultima_conosciuta: Math.max(ULTIMO, +ST.versione || 0)},
       dispositivi: (ST.dispositivi || []).map(d => ({id: d.id, nome: d.nome + (cl && cl.disp === d.id ? ' (questo)' : ''), collegato: quando(d.creato), ultimo_uso: d.visto ? quando(d.visto) : ''}))};
   },

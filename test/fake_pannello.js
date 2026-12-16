@@ -24,6 +24,9 @@ const UrlFetchApp = {fetch: (url, o) => {
   if (!/^claude-(haiku|sonnet)-5-5$/.test(body.model)) return err(404, 'not_found_error', 'model: ' + body.model);
   if (modo === 'crediti') return err(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.');
   if (Array.isArray(body.system) && /^Sei l’assistente di Cosmos/.test(body.system[0].text)) return reply(200, assistenteFinto(body));   // l'assistente della console
+  if (Array.isArray(body.system) && /^Sei l’assistente di Atlas/.test(body.system[0].text))   // l'assistente di Atlas: una risposta qualsiasi, ma da assistente
+    return reply(200, {id: 'msg_at', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn', content: [{type: 'text', text: 'In magazzino ci sono 140 sacchi di Cemento 32,5 R: sopra la scorta minima di 60.'}],
+      usage: {input_tokens: 8200, output_tokens: 60, cache_read_input_tokens: 6000}});
   const piccola = body.max_tokens === 64;
   return reply(200, {id: 'msg_1', type: 'message', role: 'assistant', model: body.model, stop_reason: 'end_turn',
     content: [{type: 'text', text: piccola ? 'ok' : JSON.stringify(BASE)}], usage: piccola ? {input_tokens: 14, output_tokens: 2} : {input_tokens: 3200, output_tokens: 420}});

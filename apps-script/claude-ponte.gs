@@ -21,6 +21,8 @@
  *   ti manda per email scadenze e ritardi. A chiunque altro lo stesso indirizzo risponde soltanto che il ponte c'è;
  * - manda per email ai clienti codice e indirizzo per attivare la loro app, con il link (dalla versione 19);
  * - fa parlare l'assistente di Cosmos, nella console: il titolare chiede e gestisce tutto parlando (dalla versione 20);
+ * - dà un codice sviluppatore per provare l'assistente di Atlas con i dati di esempio, senza registrare un'impresa
+ *   (dalla versione 22): si conta a parte, come l'assistente della console;
  * - risponde all'app della console sul telefono e sull'iPad (Cosmos, su GitHub Pages): ogni dispositivo si
  *   collega una volta con un codice di 6 cifre chiesto dal pannello, e poi ha la sua chiave, che puoi revocare;
  * - si aggiorna dalla console (dalla versione 14): «Aggiorna il ponte» scarica la versione nuova dal repository su GitHub
@@ -53,12 +55,12 @@ var GIRI_AIUTO = 10;                                // chiamate a Claude per dom
 var MAX_AIUTO = 300000;                             // grandezza massima di una richiesta all'assistente (caratteri)
 var MAX_FATTURE = 3000;                             // controlli delle fatture al mese per bar, al massimo: non è un tetto del bar, solo una sicura
 var MAX_RICH_FATTURE = 400000;                      // grandezza massima di un controllo delle fatture (caratteri)
-var VERSIONE = 21;
+var VERSIONE = 22;
 var BASE = 1;   // permessi di Google e funzioni chiamate da fuori (menu, attivatori, pannello): una versione con BASE più alta si copia a mano
 
 /* le app della linea Cosmos: la chiave va nella colonna «App» del foglio «Bar» (vuota: Hestia, come i clienti di prima)
    e nelle richieste delle app (prodotto=…; Hestia non lo manda). sigla: l'inizio dei codici dei clienti */
-var PRODOTTI = {baristaflow: {nome: 'Hestia', sigla: 'BF', cliente: 'bar', assistente: true}, atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true}};   // assistente: dalla versione 18 anche Atlas
+var PRODOTTI = {baristaflow: {nome: 'Hestia', sigla: 'BF', cliente: 'bar', assistente: true}, atlas: {nome: 'Atlas', sigla: 'AT', cliente: 'impresa', assistente: true, sviluppo: true}};   // assistente: dalla versione 18 anche Atlas; sviluppo: il codice sviluppatore (dalla 22)
 // per l'email di attivazione (dalla versione 19): dove si apre l'app e dove il cliente scrive indirizzo e codice
 var ATTIVAZIONE = {baristaflow: {sito: 'https://blfrlrnz.github.io/BaristaFlow/', dove: 'Impostazioni → Servizio e collegamenti → Attiva il servizio', di: 'del bar', suo: 'il tuo bar'},
   atlas: {sito: 'https://blfrlrnz.github.io/Atlas/', dove: 'Impostazioni → Servizio → Attiva il servizio', di: 'dell’impresa', suo: 'la tua impresa'}};
@@ -107,6 +109,7 @@ function doGet(e) {
   var n = nuovaPonte_(); if (n) { try { return n.doGet(e); } catch (err) { fallaPonte_(err); throw err; } }
   var p = (e && e.parameter) || {};
   if (p.codice) {
+    if (eSviluppo_(p.codice)) return json(servizioSviluppo_(p));   // il codice sviluppatore (dalla versione 22)
     var b = trovaBar(p.codice, p.prodotto);
     if (b.errore) return json(erroreBar_(b));
     visto_(b.codice, p.app);
@@ -304,6 +307,7 @@ function regole_(prodotto, soloAiuto) {
 }
 var BLOCCHI_AIUTO = ['text', 'tool_use', 'tool_result'], PENSIERI = ['thinking', 'redacted_thinking'];   // il ragionamento di Claude: torna all'app e da lì, com'era, al giro dopo
 function assistente_(p) {
+  if (eSviluppo_(p.codice)) return assistenteSviluppo_(p);   // il codice sviluppatore (dalla versione 22)
   var b = trovaBar(p.codice, p.prodotto);   // Hestia non manda l'app; Atlas sì (dalla versione 18)
   if (b.errore) return erroreBar_(b);
   if (!PRODOTTI[b.prodotto].assistente) return {ok: false, errore: 'app'};
@@ -397,6 +401,74 @@ function assistenteConsole_(d) {
   segnaConsole_(tin, tout, esitoGiro_(fine, cont), co);
   if (fine === 'refusal') return {ok: false, errore: 'rifiuto', uso: u};
   return {ok: true, contenuto: cont, fine: fine, uso: u};
+}
+
+/* ---------- il codice sviluppatore (dalla versione 22) ----------
+   Per provare l'assistente di Atlas con i dati di esempio, senza registrare un'impresa e senza un cliente nel foglio:
+   la console crea un codice DEV-…, che si scrive in Atlas nella modalità sviluppatore (sette tocchi sulla versione, in
+   Impostazioni). Vale solo per l'assistente delle app che lo prevedono (PRODOTTI: sviluppo), con le loro regole; il
+   controllo del servizio risponde «attivo, con l'assistente» e nient'altro (niente letture, fatture, anagrafica). Le
+   richieste e il costo si contano a parte, come quelli della console (sviluppo|uso, e nei totali del mese «s» e «sc»);
+   ogni giro finisce nel foglio «Letture» come «sviluppo», senza codice. Cambiarlo o spegnerlo lo toglie a tutti i
+   dispositivi che lo avevano. MAX_SVILUPPO non è un tetto: è una sicura, se il codice finisse in giro. */
+var SVILUPPO_K = 'sviluppo|codice', MAX_SVILUPPO = 2000;
+function codiceSviluppo_() { return String(PropertiesService.getScriptProperties().getProperty(SVILUPPO_K) || ''); }
+function eSviluppo_(c) { var d = codiceSviluppo_(); return !!d && String(c == null ? '' : c).replace(/\s+/g, '').toUpperCase() === d; }
+function appSviluppo_(x) { var k = prodottoValido_(x); return k && PRODOTTI[k].sviluppo ? k : ''; }   // Hestia non manda l'app: per lei il codice non vale
+function salvaSviluppo_(d) {   // fai: 'crea' (anche al posto di quello di prima) o 'spegni'
+  var pr = PropertiesService.getScriptProperties();
+  if (d.fai === 'spegni') pr.deleteProperty(SVILUPPO_K);
+  else if (d.fai === 'crea') pr.setProperty(SVILUPPO_K, nuovoCodice('DEV'));
+  else return {ok: false, errore: 'Azione sconosciuta.'};
+  return {ok: true, stato: stato_()};
+}
+function servizioSviluppo_(p) {   // il controllo del servizio fatto con il codice sviluppatore
+  var k = appSviluppo_(p.prodotto);
+  if (!k) return {ok: false, errore: 'codice'};
+  return {ok: true, cliente: 'Prova sviluppatore', bar: 'Prova sviluppatore', prodotto: k, versione: VERSIONE, sviluppo: true,
+    servizio: {stato: 'attivo', fase: 'libero'}, avvisi: [], contatto: imp_().contatto, assistente: true, aiuto: false};
+}
+function usoSviluppo_() {   // richieste, giri e costo del mese con il codice sviluppatore
+  var x; try { x = JSON.parse(PropertiesService.getScriptProperties().getProperty('sviluppo|uso') || '{}') || {}; } catch (e) { x = {}; }
+  return x.mese === mese() ? {n: Number(x.n) || 0, chiamate: Number(x.chiamate) || 0, costo: Number(x.costo) || 0} : {n: 0, chiamate: 0, costo: 0};
+}
+function contaSviluppo_(domanda, costo) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var pr = PropertiesService.getScriptProperties(), m = mese(), u = usoSviluppo_(), co = Number(costo) || 0;
+    if (domanda) u.n += 1;
+    u.chiamate += 1; u.costo = tondo_(u.costo + co);
+    pr.setProperty('sviluppo|uso', JSON.stringify({mese: m, n: u.n, chiamate: u.chiamate, costo: u.costo}));
+    var tot = mesiRec_(pr), t = tot[m] || {f: 0, c: 0, l: 0};
+    t.s = (t.s || 0) + (domanda ? 1 : 0); t.sc = tondo_((t.sc || 0) + co); tot[m] = t;
+    pr.setProperty('MESI', JSON.stringify(tot));
+    return u;
+  } finally { lock.releaseLock(); }
+}
+function segnaSviluppo_(k, tin, tout, esito, costo) {
+  foglio(FOGLIO_LETTURE, TESTA_LETTURE).appendRow([new Date(), 'Sviluppo · ' + PRODOTTI[k].nome, '', 'sviluppo', 0, tin, tout, costo || 0, cella_(String(esito).slice(0, 300))]);
+}
+function assistenteSviluppo_(p) {   // come assistente_, per un cliente che non c'è: niente abbonamento, piano o tetto del mese
+  var k = appSviluppo_(p.prodotto);
+  if (!k) return {ok: false, errore: 'codice'};
+  var msg = Array.isArray(p.messaggi) ? p.messaggi : [], tools = Array.isArray(p.strumenti) ? p.strumenti : [], sis = typeof p.sistema === 'string' ? p.sistema : '';
+  var soloAiuto = p.modo === 'aiuto', domanda = p.domanda === true;
+  if (!messaggiOk_(msg) || tools.length > 40 || (soloAiuto && tools.length) || !tools.every(strumentoOk_) || sis.length > 80000
+    || JSON.stringify(msg).length + JSON.stringify(tools).length + sis.length > MAX_AIUTO) return {ok: false, errore: 'richiesta'};
+  var u0 = usoSviluppo_();
+  if ((domanda && u0.n >= MAX_SVILUPPO) || u0.chiamate >= MAX_SVILUPPO * GIRI_AIUTO) return {ok: false, errore: 'tetto', tetto: MAX_SVILUPPO};
+  var c = imp_(), sistema = [{type: 'text', text: regole_(k, soloAiuto)}].concat(sis ? [{type: 'text', text: sis}] : []);
+  sistema[sistema.length - 1].cache_control = {type: 'ephemeral'};
+  var body = {model: c.modello, max_tokens: soloAiuto ? 4000 : 8000, system: sistema, messages: conCache_(msg), output_config: {effort: c.impegno}};
+  if (tools.length) body.tools = tools;
+  var r = chiama(body);
+  if (!r.ok) { segnaSviluppo_(k, 0, 0, r.errore + (r.messaggio ? ' · ' + r.messaggio : ''), 0); return {ok: false, errore: r.errore}; }
+  var j = r.j, us = j.usage || {}, tin = (us.input_tokens || 0) + (us.cache_creation_input_tokens || 0) + (us.cache_read_input_tokens || 0), tout = us.output_tokens || 0;
+  var co = costoUso_(us), cont = contenuto_(j, !soloAiuto), fine = String(j.stop_reason || '');
+  contaSviluppo_(domanda, co);
+  segnaSviluppo_(k, tin, tout, esitoGiro_(fine, cont), co);
+  if (fine === 'refusal') return {ok: false, errore: 'rifiuto'};
+  return {ok: true, contenuto: cont, fine: fine};
 }
 // l'ultimo messaggio con il segno della cache: una copia, la conversazione dell'app resta com'è
 function conCache_(msg) {
@@ -979,6 +1051,7 @@ function azione_(azione, dati) {
     case 'tieni-dal-bar': return tieniDalBar_(d);
     case 'email-attivazione': return mandaAttivazione_(d);
     case 'assistente': return assistenteConsole_(d);
+    case 'sviluppo': return salvaSviluppo_(d);
   }
   throw new Error('Azione sconosciuta: ' + azione);
 }
@@ -1002,7 +1075,8 @@ function stato_() {
     }),
     pagamenti: pag.map(senzaRiga_), interventi: interventi_().map(senzaRiga_), avvisi: avvisi_().map(senzaRiga_),
     mesi: mesi_(pr), letture: ultimeLetture_('', 30, 'foto'), domande: ultimeLetture_('', 30, 'assistente'), fatture: ultimeLetture_('', 30, 'fatture'), tettoAiuto: tettoAiuto_(), tettoSoloAiuto: tettoSoloAiuto_(), riepilogo: orologio_() ? 'attivo' : '',
-    app: APP, dispositivi: elencoDispositivi_(pr), prodotti: PRODOTTI, console: usoConsole_()
+    app: APP, dispositivi: elencoDispositivi_(pr), prodotti: PRODOTTI, console: usoConsole_(),
+    sviluppo: {codice: codiceSviluppo_(), uso: usoSviluppo_()}   // il codice sviluppatore (dalla versione 22)
   };
 }
 // i fogli che mancano si creano; il foglio «Bar» dei primi ponti prende le colonne nuove (la terza diventa «Servizio»)
@@ -1345,7 +1419,7 @@ function ultimeLetture_(codice, n, solo) {   // codice: solo quel bar, comprese 
   for (var i = v.length - 1; i >= 0 && r.length < n; i--) {
     var x = v[i];
     if (codice && codici.indexOf(String(x[2] || '').trim().toUpperCase()) < 0) continue;
-    var tipo = String(x[3] || ''), di = tipo === 'console' ? 'console' : tipo === 'assistente' || tipo === 'aiuto' ? 'assistente' : tipo === 'fatture' || tipo === 'riordino' ? 'fatture' : 'foto';
+    var tipo = String(x[3] || ''), di = tipo === 'console' ? 'console' : tipo === 'assistente' || tipo === 'aiuto' || tipo === 'sviluppo' ? 'assistente' : tipo === 'fatture' || tipo === 'riordino' ? 'fatture' : 'foto';
     if (solo && solo !== di) continue;
     r.push({t: x[0] && typeof x[0].getTime === 'function' ? x[0].getTime() : null, bar: String(x[1] || ''), codice: String(x[2] || ''), cosa: String(x[3] || ''),
       foto: Number(x[4]) || 0, tin: Number(x[5]) || 0, tout: Number(x[6]) || 0, costo: Number(x[7]) || 0, esito: String(x[8] || '')});
@@ -1357,7 +1431,7 @@ function mesiRec_(pr) { var x; try { x = JSON.parse(pr.getProperty('MESI') || '{
 function mesi_(pr) {
   var x = mesiRec_(pr);
   return Object.keys(x).sort().reverse().slice(0, 12).map(function (m) { var t = x[m] || {}; return {mese: m, foto: Number(t.f) || 0, costo: Number(t.c) || 0, letture: Number(t.l) || 0, domande: Number(t.a) || 0, costoAssistente: Number(t.ac) || 0, fatture: Number(t.fz) || 0, costoFatture: Number(t.fzc) || 0,
-    console: Number(t.k) || 0, costoConsole: Number(t.kc) || 0}; });
+    console: Number(t.k) || 0, costoConsole: Number(t.kc) || 0, sviluppo: Number(t.s) || 0, costoSviluppo: Number(t.sc) || 0}; });
 }
 
 /* ---------- il riepilogo del mattino, per email ---------- */
@@ -2696,7 +2770,7 @@ var PANNELLO = [
 "  aS('manda_prova_riepilogo', 'Prepara l’invio subito del riepilogo del mattino al titolare, per prova, da confermare.'),",
 "  aS('apri', 'Mostra una schermata della console: la scheda di un cliente, una sezione, o una parte delle impostazioni.', {schermata: aE(['cliente', 'app', 'clienti', 'incassi', 'claude', 'avvisi', 'impostazioni']),",
 "    cliente: A_CLIENTE, scheda: aE(['abbonamento', 'interventi', 'cliente', 'claude'], 'La scheda del cliente da aprire'), app: A_APP,",
-"    sezione: aE(['ponte', 'abbonamenti', 'claude', 'email', 'telefono', 'aspetto'], 'La sezione delle impostazioni')}, ['schermata']),",
+"    sezione: aE(['ponte', 'abbonamenti', 'claude', 'email', 'telefono', 'aspetto', 'sviluppo'], 'La sezione delle impostazioni (sviluppo: il codice sviluppatore per provare l’assistente di Atlas)')}, ['schermata']),",
 "];",
 "",
 "/* --- trovare clienti, pagamenti, interventi, avvisi e dispositivi come li dice il titolare --- */",
@@ -2775,7 +2849,7 @@ var PANNELLO = [
 "      incassato_questo_mese: euro(sommaDi(inc, 'importo')), pagamenti_questo_mese: inc.length,",
 "      interventi_da_fatturare: {quanti: daF.length, totale: euro(sommaDi(daF, 'importo'))},",
 "      avvisi_in_corso: ST.avvisi.filter(a => a.dal <= ST.oggi && (!a.al || a.al >= ST.oggi)).length,",
-"      claude_questo_mese: {foto: tot.foto || 0, domande: tot.domande || 0, fatture: tot.fatture || 0, costo_clienti: dollari(tot.costo || 0), assistente_console: dollari((ST.console && ST.console.costo) || 0)},",
+"      claude_questo_mese: {foto: tot.foto || 0, domande: tot.domande || 0, fatture: tot.fatture || 0, costo_clienti: dollari(tot.costo || 0), assistente_console: dollari((ST.console && ST.console.costo) || 0), codice_sviluppatore: dollari((ST.sviluppo && ST.sviluppo.uso && ST.sviluppo.uso.costo) || 0)},",
 "      ponte: {versione: ST.versione, da_aggiornare: ULTIMO > (+ST.versione || 0) ? `c’è la ${ULTIMO}` : false}, problemi: assProblemi()};",
 "  },",
 "  cerca_clienti: (x, v) => {",
@@ -2833,6 +2907,7 @@ var PANNELLO = [
 "    }",
 "    return {mese: ST.mese, foto: tot.foto || 0, letture: tot.letture || 0, domande_agli_assistenti: tot.domande || 0, fatture_controllate: tot.fatture || 0, costo_clienti: dollari(tot.costo || 0),",
 "      assistente_console: {richieste: (ST.console && ST.console.n) || 0, costo: dollari((ST.console && ST.console.costo) || 0)},",
+"      codice_sviluppatore: ST.sviluppo ? {richieste: (ST.sviluppo.uso && ST.sviluppo.uso.n) || 0, costo: dollari((ST.sviluppo.uso && ST.sviluppo.uso.costo) || 0)} : 'serve il ponte 22',",
 "      chi_lo_usa_di_piu: ST.bar.filter(b => costo(b) > 0).sort((a, b) => costo(b) - costo(a)).slice(0, 5).map(b => ({nome: b.nome, costo: dollari(costo(b))})),",
 "      ultimi_errori: errori.slice(0, 5).map(l => ({quando: quando(l.t), cliente: l.bar, esito: l.esito}))};",
 "  },",
@@ -2843,6 +2918,7 @@ var PANNELLO = [
 "      claude: {chiave_api: ST.chiave.impostata ? `impostata, finisce con ${ST.chiave.fine}` : 'manca', modello: c.modello, impegno: c.impegno, foto_al_mese: c.tetto,",
 "        richieste_assistente_al_mese: c.tettoAiuto, domande_aiuto_al_mese: c.tettoSoloAiuto, prezzo_entrata: c.prezzoEntrata, prezzo_uscita: c.prezzoUscita, margine_sicurezza: c.sicurezza, cambio: c.cambio},",
 "      indirizzo_del_servizio: c.indirizzo ? 'impostato' : 'manca', account_del_ponte: ST.account,",
+"      codice_sviluppatore: !ST.sviluppo ? 'serve il ponte 22' : ST.sviluppo.codice ? 'attivo: in Atlas fa provare l’assistente con i dati di esempio (Impostazioni → Sviluppatore)' : 'spento',",
 "      ponte: {versione: ST.versione, incollata_su_google: ST.installata, ultima_conosciuta: Math.max(ULTIMO, +ST.versione || 0)},",
 "      dispositivi: (ST.dispositivi || []).map(d => ({id: d.id, nome: d.nome + (cl && cl.disp === d.id ? ' (questo)' : ''), collegato: quando(d.creato), ultimo_uso: d.visto ? quando(d.visto) : ''}))};",
 "  },",
@@ -3393,7 +3469,7 @@ var PANNELLO = [
 "   le virgolette di un attributo, e nelle regex le due barre si scrivono \\/{2}. La prova è test/check_pagina_google.js. */",
 "window.__parte = 1;   // per il guardiano: lo script è partito",
 "let ST = /*STATO*/null;   // lo stato arriva già dentro la pagina; dopo ogni azione lo rimanda il ponte",
-"const ULTIMO = 21;   // l'ultima versione del ponte pubblicata con questa console",
+"const ULTIMO = 22;   // l'ultima versione del ponte pubblicata con questa console",
 "const ERRORE_PONTE = /*ERRORE*/'';   // se il ponte non è riuscito a preparare lo stato, il perché (lo scrive il ponte)",
 "const UI = {tab: 'app', sez: '', filtro: 'tutti', app: '', cerca: '', fLett: 'tutte', claude: 'letture', sheet: null, sub: 'abbonamento', form: null, conferma: null, lett: null, imp: null, bozza: {}};",
 "",
@@ -3461,7 +3537,8 @@ var PANNELLO = [
 "  ponte: '<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M2.5 15.5h19M4 15.5C6 10.5 8.8 8 12 8s6 2.5 8 7.5M8 10.6v4.9M12 8v7.5M16 10.6v4.9M5.5 15.5V19M18.5 15.5V19\"/></svg>',",
 "  abb: '<svg class=\"i\" viewBox=\"0 0 24 24\"><rect x=\"4\" y=\"5.5\" width=\"16\" height=\"14\" rx=\"2.5\"/><path d=\"M4 10h16M8.5 3.5v4M15.5 3.5v4M9 14.6l2 2 4-4\"/></svg>',",
 "  telefono: '<svg class=\"i\" viewBox=\"0 0 24 24\"><rect x=\"3.5\" y=\"4\" width=\"11\" height=\"16\" rx=\"2.2\"/><rect x=\"16.5\" y=\"9\" width=\"4.5\" height=\"11\" rx=\"1.4\"/><path d=\"M8 17h2\"/></svg>',",
-"  tema: '<svg class=\"i\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 4a8 8 0 0 1 0 16z\" fill=\"currentColor\"/></svg>'",
+"  tema: '<svg class=\"i\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M12 4a8 8 0 0 1 0 16z\" fill=\"currentColor\"/></svg>',",
+"  codice: '<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15\"/></svg>'",
 "};",
 "/* le app della linea Cosmos: il ponte conosce le chiavi (colonna «App» del foglio «Bar»), qui il marchio, dove si apre e",
 "   come si chiamano i suoi clienti. Un'app nuova si aggiunge qui e in PRODOTTI del ponte. */",
@@ -3873,7 +3950,7 @@ var PANNELLO = [
 "  return {cls, lbl, det: i >= 0 ? e.slice(i + 3) : '', ok: k === 'ok'};",
 "}",
 "function righeLetture(L, conBar) {",
-"  return `<div class=\"list\">${L.map(x => { const e = esito(x.esito), ass = x.cosa === 'assistente' || x.cosa === 'aiuto', aiu = x.cosa === 'aiuto', fz = x.cosa === 'fatture' || x.cosa === 'riordino', cosa = x.cosa === 'riordino' ? 'Riordino degli articoli' : fz ? 'Fattura controllata' : x.cosa; return `<div class=\"row ro\">",
+"  return `<div class=\"list\">${L.map(x => { const e = esito(x.esito), ass = x.cosa === 'assistente' || x.cosa === 'aiuto' || x.cosa === 'sviluppo', aiu = x.cosa === 'aiuto', fz = x.cosa === 'fatture' || x.cosa === 'riordino', cosa = x.cosa === 'riordino' ? 'Riordino degli articoli' : fz ? 'Fattura controllata' : x.cosa; return `<div class=\"row ro\">",
 "    <span class=\"m\"><b>${esc(conBar ? x.bar || x.codice : ass ? (aiu ? 'Chat Aiuto' : 'Assistente') : cosa)}</b><span>${ass ? (conBar ? (aiu ? 'Chat Aiuto' : 'Assistente') : 'Un giro') : fz ? (conBar ? esc(cosa) : 'Con Claude') : `${conBar ? esc(x.cosa) + ' · ' : ''}${num(x.foto)} foto`}${x.costo ? ' · ' + dollari(x.costo) : ''}</span>${e.det ? `<small>${esc(e.det)}</small>` : ''}</span>",
 "    <span class=\"s\"><span class=\"t\">${esc(quando(x.t))}</span><span class=\"chip ${e.cls}\">${esc((ass || fz) && e.ok ? (ass ? 'Risposta' : 'Fatto') : e.lbl)}</span></span></div>`; }).join('')}</div>`;",
 "}",
@@ -3902,6 +3979,7 @@ var PANNELLO = [
 "  return `${hero(esc(nomeMese(ST.mese)), `${num(tot.domande || 0)} <span>${tot.domande === 1 ? 'domanda all’assistente' : 'domande all’assistente'}</span>`, `<b>${dollari(tot.costoAssistente || 0)}</b> stimati, circa ${euro((tot.costoAssistente || 0) * ST.imp.cambio)}`)}${segClaude()}${avvisiGravi()}",
 "    <section class=\"card ass-stato\"><h3>${conAss === 1 ? '1 bar con l’assistente' : `${num(conAss)} bar con l’assistente`}</h3><p class=\"spieg\">${tetto > 0 ? `Nei bar che lo hanno nel piano l’assistente gestisce l’app parlando: cerca nei dati, prepara registrazioni, modifiche ed eliminazioni, e il bar conferma con un tocco. ${num(tetto)} richieste al mese per bar.` : 'Le richieste al mese sono 0: nell’app dei bar l’assistente non compare.'}",
 "      ${tettoA > 0 ? ` Gli altri bar hanno la chat Aiuto, che risponde solo su come si usa l’app: ${num(tettoA)} domande al mese.` : ' La chat Aiuto è spenta.'}</p>",
+"      ${ST.sviluppo && ST.sviluppo.uso && ST.sviluppo.uso.n ? `<p class=\"spieg\">Con il codice sviluppatore, questo mese: <b>${num(ST.sviluppo.uso.n)}</b> ${ST.sviluppo.uso.n === 1 ? 'richiesta' : 'richieste'}, <b>${dollari(ST.sviluppo.uso.costo)}</b>, a parte.</p>` : ''}",
 "      <button type=\"button\" class=\"btn sm\" data-act=\"vai-cfg\">Cambia le richieste al mese</button></section>",
 "    <div class=\"colonne largo\"><div class=\"col\"><h2>Questo mese, bar per bar</h2>${usati.length ? `<div class=\"list\">${usati.map(riga).join('')}</div>` : '<p class=\"empty\">Nessun bar ha ancora usato l’assistente questo mese.</p>'}",
 "      ${mesi.length ? `<h2>Mese per mese</h2><div class=\"list\">${mesi.map(m => `<div class=\"row ro\"><span class=\"m\"><b>${esc(nomeMese(m.mese))}</b><span>${num(m.domande)} ${m.domande === 1 ? 'domanda' : 'domande'}</span></span><span class=\"s\"><b>${dollari(m.costoAssistente)}</b></span></div>`).join('')}</div>` : ''}</div>",
@@ -3952,7 +4030,7 @@ var PANNELLO = [
 "}",
 "/* le impostazioni in sezioni: sul telefono l'elenco e poi una sezione alla volta, con «Impostazioni» per tornare;",
 "   con più posto (iPad, computer) l'elenco a sinistra e la sezione scelta accanto */",
-"const SEZ_IMP = [['ponte', 'Il ponte'], ['abbonamenti', 'Abbonamenti'], ['claude', 'Claude'], ['email', 'Email'], ['telefono', 'App sul telefono'], ['aspetto', 'Aspetto']];",
+"const SEZ_IMP = [['ponte', 'Il ponte'], ['abbonamenti', 'Abbonamenti'], ['claude', 'Claude'], ['email', 'Email'], ['telefono', 'App sul telefono'], ['aspetto', 'Aspetto'], ['sviluppo', 'Sviluppatore']];",
 "function riassuntoImp(k) {   // [la riga sotto il nome, «red» o «amb» per l'icona quando c'è da fare]",
 "  const c = ST.imp, v = +ST.versione || 0, ag = ST.aggiornamento;",
 "  if (k === 'ponte') {",
@@ -3966,9 +4044,14 @@ var PANNELLO = [
 "  if (k === 'email') return [c.emailAttiva ? `Riepilogo ogni mattina alle ${String(c.emailOra).padStart(2, '0')}:00` : 'Riepilogo del mattino spento', ''];",
 "  if (k === 'telefono') { const n = (ST.dispositivi || []).length; return [n ? `${n} ${n === 1 ? 'dispositivo collegato' : 'dispositivi collegati'}` : 'Nessun dispositivo collegato', '']; }",
 "  if (k === 'aspetto') return [TEMI[temaScelto()] || '', ''];",
+"  if (k === 'sviluppo') {",
+"    if ((+ST.versione || 0) < PONTE_SVIL) return [`Codice per le prove: serve il ponte ${PONTE_SVIL}`, ''];",
+"    const u = ST.sviluppo.uso || {};",
+"    return ST.sviluppo.codice ? [`Codice attivo${u.n ? ` · ${u.n} ${u.n === 1 ? 'richiesta' : 'richieste'} questo mese` : ''}`, ''] : ['Nessun codice per le prove', ''];",
+"  }",
 "  return ['', ''];",
 "}",
-"const ICO_IMP = {ponte: 'ponte', abbonamenti: 'abb', claude: 'letture', email: 'mail', telefono: 'telefono', aspetto: 'tema'};",
+"const ICO_IMP = {ponte: 'ponte', abbonamenti: 'abb', claude: 'letture', email: 'mail', telefono: 'telefono', aspetto: 'tema', sviluppo: 'codice'};",
 "function vistaImpostazioni() {",
 "  const z = SEZ_IMP.some(([k]) => k === UI.sez) ? UI.sez : '', d = z || SEZ_IMP[0][0], tit = SEZ_IMP.find(([k]) => k === d)[1];",
 "  const righe = SEZ_IMP.map(([k, x]) => {",
@@ -4044,7 +4127,34 @@ var PANNELLO = [
 "      <p class=\"spieg\" style=\"margin-top:0\">Dalla scheda del cliente, «Manda per email» gli manda codice e indirizzo per attivare la sua app. Partono da <b>${esc(ST.account)}</b>, l’account del ponte, a nome di Cosmos Technology: le risposte arrivano lì.</p>",
 "      <p class=\"spieg\">Da un account Gmail gli script di Google mandano email a 100 destinatari al giorno, riepilogo compreso.</p></section>`;",
 "}",
-"const SEZ_VISTE_IMP = {ponte: sezPonte, abbonamenti: sezAbbonamenti, claude: sezClaude, email: sezEmail, telefono: cardApp, aspetto: cardAspetto};",
+"/* Sviluppatore (dal ponte 22): il codice per provare l'assistente di Atlas con i dati di esempio, senza registrare",
+"   un'impresa e senza un cliente qui. In Atlas si scrive nella modalità sviluppatore: sette tocchi sulla versione. */",
+"const PONTE_SVIL = 22;",
+"function sezSviluppo() {",
+"  if ((+ST.versione || 0) < PONTE_SVIL) {",
+"    const da14 = 'installata' in ST;",
+"    return `<section class=\"card\" id=\"cfg-svil\"><h3>Codice sviluppatore</h3>",
+"      <p class=\"spieg\" style=\"margin-top:0\">Serve a provare l’assistente di Atlas con i dati di esempio, senza registrare un’impresa.</p>",
+"      <div class=\"alert amb\">${I.alert}<div><p style=\"margin:0\">Per il codice sviluppatore serve il ponte ${PONTE_SVIL}. ${da14 ? 'Si aggiorna da Il ponte, senza copiarlo su Google.' : 'Copialo a mano su Google un’ultima volta: dalla versione 14 si aggiorna da qui.'}</p></div></div>",
+"      ${da14 ? '<button type=\"button\" class=\"btn pri w\" data-act=\"aggiorna-ponte\">Aggiorna il ponte</button>' : ''}</section>`;",
+"  }",
+"  const sv = ST.sviluppo, cod = sv.codice, u = sv.uso || {}, ind = ST.imp.indirizzo;",
+"  return `<section class=\"card\" id=\"cfg-svil\"><h3>Codice sviluppatore</h3>",
+"      <p class=\"spieg\" style=\"margin-top:0\">Per provare l’assistente di Atlas con i dati di esempio, senza registrare un’impresa e senza un cliente qui. Vale solo per l’assistente, e le richieste si contano a parte, come quelle dell’assistente di Cosmos.</p>",
+"      ${cod ? `<div class=\"kv\" style=\"margin-top:14px\"><span>Codice</span><div class=\"val\"><b class=\"code\" id=\"svil-codice\">${esc(cod)}</b><button type=\"button\" class=\"btn icon\" data-act=\"copia\" data-v=\"${esc(cod)}\" aria-label=\"Copia il codice\">${I.copy}</button></div></div>",
+"      ${ind ? `<div class=\"kv\"><span>Indirizzo del servizio</span><div class=\"val\"><span class=\"url\">${esc(ind)}</span><button type=\"button\" class=\"btn icon\" data-act=\"copia\" data-v=\"${esc(ind)}\" aria-label=\"Copia l’indirizzo\">${I.copy}</button></div></div>",
+"        <p class=\"hint\">«Copia tutti e due» li copia insieme: in Atlas si incollano nel campo dell’indirizzo e si dividono da soli.</p>`",
+"        : '<p class=\"hint\">Manca l’indirizzo del servizio: salvalo in Il ponte, perché in Atlas serve anche quello.</p>'}",
+"      <p class=\"spieg\">Questo mese: <b>${num(u.n || 0)}</b> ${u.n === 1 ? 'richiesta' : 'richieste'}, <b>${dollari(u.costo || 0)}</b>.</p>",
+"      <div class=\"acts\">${ind ? `<button type=\"button\" class=\"btn pri\" data-act=\"copia\" data-v=\"${esc(ind + ' ' + cod)}\">${I.copy}Copia tutti e due</button>` : ''}<button type=\"button\" class=\"btn\" data-act=\"svil-cambia\">Cambia codice</button><button type=\"button\" class=\"btn\" data-act=\"svil-spegni\">Spegni</button></div>`",
+"      : '<button type=\"button\" class=\"btn pri w\" data-act=\"svil-crea\">Crea il codice</button>'}</section>",
+"    <section class=\"card\" id=\"cfg-svil-come\"><h3>In Atlas</h3>",
+"      <ol class=\"passi\"><li>In Impostazioni, in fondo, tocca <b>sette volte</b> il numero della versione.</li>",
+"        <li>Si accende la modalità sviluppatore: i dati di esempio e due persone, <b>Dirigenza</b> e <b>Dipendente</b>, con il PIN <b>1234</b> per tutti e due.</li>",
+"        <li>Entra come Dirigenza, apri Impostazioni → <b>Sviluppatore</b> e scrivi indirizzo e codice.</li></ol>",
+"      <p class=\"hint\" style=\"margin-bottom:0\">L’assistente risponde solo con i dati di esempio: registrando l’impresa torna quello del suo piano. Se cambi o spegni il codice, smette su tutti i dispositivi che lo avevano.</p></section>`;",
+"}",
+"const SEZ_VISTE_IMP = {ponte: sezPonte, abbonamenti: sezAbbonamenti, claude: sezClaude, email: sezEmail, telefono: cardApp, aspetto: cardAspetto, sviluppo: sezSviluppo};",
 "",
 "// l'aspetto della console: grafite di serie, su questo dispositivo",
 "function cardAspetto() {",
@@ -4376,6 +4486,14 @@ var PANNELLO = [
 "const svuota = pre => { for (const k of Object.keys(UI.bozza)) if (k.startsWith(pre + '.')) delete UI.bozza[k]; };",
 "",
 "/* ---------- azioni ---------- */",
+"// le azioni che non si possono disfare: il primo tocco chiede conferma sul pulsante stesso, il secondo (entro 4 secondi) la fa",
+"function sicuro(el) {",
+"  if (el.dataset.sicuro) return true;",
+"  const prima = el.textContent;",
+"  el.dataset.sicuro = '1'; el.classList.add('dan'); el.textContent = 'Sicuro?';",
+"  setTimeout(() => { if (el.isConnected && el.dataset.sicuro) { delete el.dataset.sicuro; el.classList.remove('dan'); el.textContent = prima; } }, 4000);",
+"  return false;",
+"}",
 "const AZ = {",
 "  'abbina-nuovo': async el => {",
 "    const prima = new Set((ST.dispositivi || []).map(d => d.id)), r = await fai(el, 'abbina');",
@@ -4406,6 +4524,15 @@ var PANNELLO = [
 "    if (!r || !r.ok) return;",
 "    if (qui) { dimentica(); schermataCodice('Questo dispositivo è scollegato dal ponte. Per usarlo di nuovo, chiedi un codice nella console.'); }",
 "    else toast('Dispositivo scollegato: alla prossima apertura chiederà un codice nuovo.');",
+"  },",
+"  'svil-crea': async el => { const r = await fai(el, 'sviluppo', {fai: 'crea'}); if (r && r.ok) toast('Codice sviluppatore creato.'); },",
+"  'svil-cambia': async el => {",
+"    if (!sicuro(el)) return;",
+"    const r = await fai(el, 'sviluppo', {fai: 'crea'}); if (r && r.ok) toast('Codice cambiato: quello di prima non vale più.');",
+"  },",
+"  'svil-spegni': async el => {",
+"    if (!sicuro(el)) return;",
+"    const r = await fai(el, 'sviluppo', {fai: 'spegni'}); if (r && r.ok) toast('Codice sviluppatore spento.');",
 "  },",
 "  tab: el => { UI.tab = el.dataset.v; if (UI.tab === 'impostazioni') UI.sez = ''; render(); window.scrollTo({top: 0}); },",
 "  sez: el => { UI.sez = el.dataset.v; render(); window.scrollTo({top: 0}); },",

@@ -306,7 +306,7 @@ try:
 
         # ---------- impostazioni: regole, riepilogo per email, Claude ----------
         pg.click("[data-act=tab][data-v=impostazioni]:visible")
-        check(pg.locator(".setidx .row").count() == 6 and pg.locator(".imp-sez").is_hidden() and [T(x) for x in pg.locator(".setidx .row .m b").all_inner_texts()] == ["Il ponte", "Abbonamenti", "Claude", "Email", "App sul telefono", "Aspetto"],
+        check(pg.locator(".setidx .row").count() == 7 and pg.locator(".imp-sez").is_hidden() and [T(x) for x in pg.locator(".setidx .row .m b").all_inner_texts()] == ["Il ponte", "Abbonamenti", "Claude", "Email", "App sul telefono", "Aspetto", "Sviluppatore"],
               "Impostazioni sul telefono: l’elenco delle sezioni, ognuna con il suo riassunto")
         pg.screenshot(path=str(DIR / "09a_impostazioni.png"), style=SENZA_TOAST)
         sezione(pg, "abbonamenti")
@@ -338,6 +338,38 @@ try:
         imp = json.loads(stato()["props"]["IMPOSTAZIONI"])
         check(imp["modello"] == "claude-sonnet-5-5" and imp["impegno"] == "medium" and imp["cambio"] == 0.9 and imp["tettoAiuto"] == 60 and imp["limitaDopo"] == 25, "Claude: modello, impegno, cambio e domande all'assistente salvati, le regole restano")
         pg.screenshot(path=str(DIR / "09_impostazioni.png"), full_page=True, style=SENZA_TOAST)
+
+        # ---------- Sviluppatore: il codice per provare l'assistente di Atlas con i dati di esempio ----------
+        def atlas_dev(codice): return json.loads(urllib.request.urlopen(URL + "?codice=" + codice + "&prodotto=atlas&app=prova").read())
+        sezione(pg, "sviluppo")
+        check(testo(pg, ".imp-sez .sez-tit") == "Sviluppatore" and pg.locator("#cfg-svil [data-act=svil-crea]").is_visible() and "sette volte" in testo(pg, "#cfg-svil-come")
+              and "Dirigenza" in testo(pg, "#cfg-svil-come") and "1234" in testo(pg, "#cfg-svil-come"), "Sviluppatore: il tasto per creare il codice e i passi da fare in Atlas")
+        clic(pg, "#cfg-svil [data-act=svil-crea]")
+        dev = stato()["props"].get("sviluppo|codice", "")
+        check("creato" in toast(pg) and re.fullmatch(r"DEV-[A-Z2-9]{4}-[A-Z2-9]{4}", dev) and testo(pg, "#svil-codice") == dev and IND in testo(pg, "#cfg-svil")
+              and "0 richieste" in testo(pg, "#cfg-svil"), f"creato il codice ({dev}), con l’indirizzo del servizio e l’uso del mese")
+        clic(pg, "#cfg-svil .acts [data-act=copia]")
+        t, cb = toast(pg), pg.evaluate("navigator.clipboard.readText()")
+        check("copiato" in t.lower() and cb == IND + " " + dev, "«Copia tutti e due»: indirizzo e codice insieme, da incollare in Atlas")
+        j = atlas_dev(dev)
+        check(j["ok"] and j.get("sviluppo") is True and j["assistente"] is True and j["prodotto"] == "atlas", "con quel codice Atlas trova il servizio attivo, con l’assistente")
+        pg.click("[data-act=tab][data-v=impostazioni]:visible"); pg.wait_for_timeout(80)
+        check("Codice attivo" in testo(pg, ".setidx [data-v=sviluppo]"), "nell’elenco delle Impostazioni: «Codice attivo»")
+        pg.click(".setidx [data-act=sez][data-v=sviluppo]"); pg.wait_for_timeout(80)
+        pg.click("#cfg-svil [data-act=svil-cambia]")
+        check(testo(pg, "#cfg-svil [data-act=svil-cambia]") == "Sicuro?" and stato()["props"].get("sviluppo|codice") == dev, "«Cambia codice» chiede conferma sul tasto, e intanto non cambia niente")
+        clic(pg, "#cfg-svil [data-act=svil-cambia]")
+        dev2 = stato()["props"].get("sviluppo|codice", "")
+        check("non vale più" in toast(pg) and dev2 and dev2 != dev and testo(pg, "#svil-codice") == dev2 and atlas_dev(dev).get("errore") == "codice" and atlas_dev(dev2)["ok"],
+              "confermato: codice nuovo, e quello di prima non vale più")
+        pg.locator("#cfg-svil").scroll_into_view_if_needed(); pg.screenshot(path=str(DIR / "09c_sviluppatore.png"), style=SENZA_TOAST)
+        pg.click("#cfg-svil [data-act=svil-spegni]"); clic(pg, "#cfg-svil [data-act=svil-spegni]")
+        check("spento" in toast(pg) and "sviluppo|codice" not in stato()["props"] and atlas_dev(dev2).get("errore") == "codice" and pg.locator("#cfg-svil [data-act=svil-crea]").is_visible(),
+              "«Spegni», confermato: nessun codice vale, e si può crearne uno nuovo")
+        pg.evaluate("ST.versione = 21; render()")   # una console nuova con un ponte di prima
+        check("serve il ponte 22" in testo(pg, "#cfg-svil") and pg.locator("#cfg-svil [data-act=aggiorna-ponte]").count() == 1 and pg.locator("#cfg-svil [data-act=svil-crea]").count() == 0,
+              "con un ponte di prima: serve il ponte 22, con il tasto per aggiornarlo")
+        pg.evaluate("ST.versione = 22; render()")
 
         # ---------- il ponte si aggiorna dalla console: lo scarica lui da GitHub ----------
         VP = int(re.search(r"^var VERSIONE = (\d+);", (ROOT / "apps-script" / "claude-ponte.gs").read_text(encoding="utf-8"), re.M).group(1))
